@@ -71,8 +71,13 @@ export default defineConfig({
         ],
       },
       workbox: {
-        // Fase 0: solo el shell de la app. En fases siguientes se añaden modelos OCR, WASM, pdf.js y la plantilla.
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Todo lo necesario para funcionar sin internet: app, núcleo WASM y worker de Tesseract,
+        // modelos OCR spa/eng, worker y recursos de pdf.js (public/vendor, ver scripts/copy-vendor.mjs).
+        globPatterns: [
+          '**/*.{js,mjs,css,html,svg,png,webmanifest}',
+          'vendor/**/*.{js,wasm,gz,bcmap,pfb,ttf}',
+        ],
+        maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
         cleanupOutdatedCaches: true,
       },
