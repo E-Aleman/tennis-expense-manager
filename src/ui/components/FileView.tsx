@@ -118,7 +118,12 @@ export function FileView({ fileIds, onAttach, onRemove }: Props) {
       </div>
       <div className={s.stage}>
         {src ? (
-          <img src={src} alt={`Documento original: ${f.name}`} style={{ width: `${z * 100}%` }} />
+          <img
+            src={src}
+            alt={`Documento original: ${f.name}`}
+            className={z === 1 ? s.fit : undefined}
+            style={z === 1 ? undefined : { width: `${z * 100}%` }}
+          />
         ) : (
           <div className={s.empty} style={{ color: '#c9d3e0' }}>
             {isImg

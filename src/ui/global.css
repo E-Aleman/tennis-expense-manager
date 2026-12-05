@@ -38,11 +38,41 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+html {
+  /* Evita que el celular agrande el texto por su cuenta al girar la pantalla. */
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 button,
 input,
 select,
 textarea {
   font: inherit;
+}
+
+/* iPhone hace zoom en toda la página al tocar un campo con letra menor a 16 px. */
+input,
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* Toques inmediatos (sin la espera del doble toque) y sin destello gris al tocar. */
+a,
+button,
+input,
+select,
+textarea,
+label,
+summary {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Con un diálogo abierto, la página de fondo queda quieta. */
+body:has(dialog[open]) {
+  overflow: hidden;
 }
 
 :focus-visible {
