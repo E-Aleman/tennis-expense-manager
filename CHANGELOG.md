@@ -5,6 +5,29 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido (fase 2)
+
+- Tipos de cambio: tabla por moneda y fecha en los dos modos (moneda local por 1 USD / USD por
+  1 unidad) con vista previa; tipo general o por factura, con la opción más favorable para el
+  entrenador primero (tabla o tipo impreso en la factura). El tipo aplicado queda fijo.
+- Registro de diferencia cambiaria («exchange difference»).
+- Fondos: saldo anterior, anticipos ITF, otras fuentes y devoluciones; saldo final y mensaje de
+  devolución o reembolso.
+- Exportación al formulario ITF sobre la plantilla original: solo se modifican 4 partes, el resto
+  se copia byte a byte; sin `calcChain.xml`, con `fullCalcOnLoad` y valores en caché.
+- Límite de 78 filas: se detiene o genera formularios encadenados (C/F → B/F) sin omitir gastos
+  ni repetir anticipos.
+- Paquete ZIP: Excel, comprobantes nombrados como la columna C, `Detalle_fondos.csv` y LEEME.
+- CI: el Excel generado se recalcula en LibreOffice y se compara con el saldo de la app.
+- Plantilla publicada sin datos personales (lista de entrenadores, autores y ruta local). Quien
+  tenga la plantilla original puede cargarla en Ajustes: se guarda solo en el dispositivo.
+
+### Corregido (fase 2)
+
+- `parseNum('0,002')` devolvía 2 (lo leía como miles): un tipo de cambio escrito así habría
+  multiplicado los montos por 1000.
+- Acentos dañados en los nombres de los pasos del workflow de CI.
+
 ### Añadido (fase 1)
 
 - Giras: crear, editar, eliminar y cambiar la gira activa (país y equipo predeterminados).
