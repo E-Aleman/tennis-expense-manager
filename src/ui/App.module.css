@@ -240,7 +240,9 @@
     grid-template-columns: auto minmax(0, 1fr);
     align-items: center;
     gap: 8px 12px;
-    padding: 10px 12px 8px;
+    /* Con la app instalada en un iPhone con muesca, el contenido no queda debajo de ella. */
+    padding: max(10px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 8px
+      max(12px, env(safe-area-inset-left));
   }
 
   .side > nav {
@@ -252,7 +254,13 @@
   }
 
   .tourSel {
-    padding: 6px 10px;
+    padding: 0 10px;
+  }
+
+  /* Área de toque cómoda y letra de 16 px (evita el zoom de iPhone). */
+  .tourSel select {
+    min-height: 44px;
+    font-size: 16px;
   }
 
   /* La etiqueta sigue disponible para lectores de pantalla. */
@@ -266,10 +274,14 @@
   }
 
   .nav a {
-    padding: 8px 12px;
+    display: flex;
+    align-items: center;
+    min-height: 44px;
+    padding: 0 14px;
   }
 
   .main {
-    padding: 16px 14px 60px;
+    padding: 16px max(14px, env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom))
+      max(14px, env(safe-area-inset-left));
   }
 }

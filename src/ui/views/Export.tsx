@@ -146,8 +146,11 @@ export function ExportView({
         {P.unvalidated.length > 0 && (
           <div className={s.err} data-testid="x-unvalidated">
             <b>Exportación detenida:</b> {P.unvalidated.length} factura(s) sin validar (
-            {P.unvalidated.map((e) => e.docId).join(', ')}). <a href="#/bandeja">Revisarlas</a>. No
-            se omitirá ningún gasto.
+            {P.unvalidated.map((e) => e.docId).join(', ')}).{' '}
+            <a className={`${s.btn} ${s.small}`} href="#/bandeja">
+              Revisarlas
+            </a>
+            . No se omitirá ningún gasto.
           </div>
         )}
         {P.incomplete.length > 0 && (
@@ -158,7 +161,9 @@ export function ExportView({
               .join('; ')}
             .{' '}
             {P.incomplete.some((x) => x.missing.includes('tipo de cambio')) && (
-              <a href="#/tasas">Aplicar tipos de cambio</a>
+              <a className={`${s.btn} ${s.small}`} href="#/tasas">
+                Aplicar tipos de cambio
+              </a>
             )}
           </div>
         )}
