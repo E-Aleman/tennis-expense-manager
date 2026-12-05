@@ -34,6 +34,7 @@
     ]
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.17.0",
     "@tesseract.js-data/eng": "^1.0.0",
     "@tesseract.js-data/spa": "^1.0.0",
     "dexie": "^4.4.7",

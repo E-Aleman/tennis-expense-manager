@@ -1,6 +1,9 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
+import { testKey } from '../../ai/claude.ts';
+import { getAiSettings, maskKey, setAiSettings } from '../../ai/settings.ts';
 import { readCoaches } from '../../excel/itf.ts';
+import { resetAiBlock } from '../../services/queue.ts';
 import { readZip } from '../../excel/zip.ts';
 import { storageErrorText } from '../../storage/db.ts';
 import { getOwnTemplate, setOwnTemplate } from '../../storage/liquidation-repo.ts';
@@ -9,6 +12,105 @@ import { useToast } from '../toast.tsx';
 import s from '../ui.module.css';
 
 const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+
+/** Lectura opcional con Claude: apagada por defecto, con la clave del propio usuario. */
+function AiCard() {
+  const toast = useToast();
+  const saved = useLiveQuery(() => getAiSettings(), []);
+  const [key, setKey] = useState<string | null>(null);
+  const [on, setOn] = useState<boolean | null>(null);
+  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
+  const k = key ?? saved?.key ?? '';
+  const active = on ?? saved?.on ?? false;
+
+  const test = async () => {
+    setStatus({ ok: true, text: 'Probando…' });
+    try {
+      await testKey(k.trim());
+      setStatus({ ok: true, text: '✓ La clave funciona.' });
+    } catch (e) {
+      setStatus({ ok: false, text: `No funcionó: ${e instanceof Error ? e.message : 'error'}` });
+    }
+  };
+  const save = async () => {
+    if (active && !k.trim())
+      return setStatus({ ok: false, text: 'Pega tu clave para activar la IA.' });
+    try {
+      await setAiSettings({ on: active, key: k.trim() });
+      resetAiBlock();
+      setKey(null);
+      setOn(null);
+      toast(active ? 'Lectura con IA activada' : 'Lectura con IA desactivada');
+    } catch (e) {
+      setStatus({ ok: false, text: `No se guardó: ${storageErrorText(e)}` });
+    }
+  };
+
+  return (
+    <section className={s.card} aria-labelledby="ai-title">
+      <h2 id="ai-title">Lectura de facturas con IA (opcional)</h2>
+      <p>
+        Por defecto las facturas se leen <b>en este dispositivo</b>, sin internet. Si quieres,
+        puedes activar la lectura con Claude (Anthropic): es más precisa con monedas, PDF y fotos
+        difíciles.
+      </p>
+      <div className={s.warn}>
+        <b>Privacidad y costo.</b> Con la IA activada, la imagen o el PDF de cada factura se envía a
+        Anthropic para leerla (solo el documento, nunca tus otros datos). Necesitas tu propia clave
+        de API (console.anthropic.com); cada factura cuesta aproximadamente 1 a 3 centavos de dólar
+        en esa cuenta. La clave se guarda solo en este dispositivo y no se incluye en los respaldos.
+        Sin internet, o si la IA falla, se usa automáticamente la lectura local.
+      </div>
+      <label className={s.row} style={{ gap: 8 }}>
+        <input type="checkbox" checked={active} onChange={(e) => setOn(e.target.checked)} />
+        <span>Usar IA para leer las facturas cuando haya internet</span>
+      </label>
+      <label className={s.field} style={{ marginTop: 8 }}>
+        <span>
+          Clave de API de Anthropic{' '}
+          {saved?.key && key === null ? `(guardada: ${maskKey(saved.key)})` : ''}
+        </span>
+        <input
+          className={s.input}
+          type="password"
+          autoComplete="off"
+          spellCheck={false}
+          value={k}
+          placeholder="sk-ant-…"
+          onChange={(e) => setKey(e.target.value)}
+        />
+      </label>
+      <div className={s.row} style={{ marginTop: 8 }}>
+        <button type="button" className={s.btn} disabled={!k.trim()} onClick={() => void test()}>
+          Probar clave
+        </button>
+        <button type="button" className={s.primary} onClick={() => void save()}>
+          Guardar
+        </button>
+        {saved?.key && (
+          <button
+            type="button"
+            className={s.danger}
+            onClick={() =>
+              void setAiSettings({ on: false, key: '' }).then(() => {
+                setKey(null);
+                setOn(null);
+                toast('Clave borrada de este dispositivo');
+              })
+            }
+          >
+            Borrar clave
+          </button>
+        )}
+      </div>
+      {status && (
+        <div className={status.ok ? s.ok : s.err} role="status">
+          {status.text}
+        </div>
+      )}
+    </section>
+  );
+}
 
 /**
  * La plantilla publicada no trae la lista de entrenadores. Quien tenga la plantilla ORIGINAL de la
@@ -115,13 +217,7 @@ export function SettingsView() {
         )}
       </section>
       <OwnTemplateCard />
-      <section className={s.card}>
-        <h2>Lectura de facturas</h2>
-        <p>
-          La lectura es local (OCR en el dispositivo, sin internet). La lectura opcional con IA
-          llegará en una fase posterior y estará apagada por defecto.
-        </p>
-      </section>
+      <AiCard />
     </>
   );
 }
