@@ -12,11 +12,11 @@ vi.mock('virtual:pwa-register/react', () => ({
 const { App } = await import('../../src/ui/App.tsx');
 
 describe('App', () => {
-  it('muestra la navegación con todas las secciones y marca Inicio', () => {
+  it('muestra la navegación y, sin giras, invita a crear la primera', async () => {
     render(<App />);
-    const nav = screen.getByRole('navigation', { name: 'Secciones' });
-    expect(nav).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent('Inicio');
+    expect(screen.getByRole('navigation', { name: 'Secciones' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Inicio' })).toHaveAttribute('aria-current', 'page');
+    expect(await screen.findByRole('heading', { name: 'Bienvenido' })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Nueva gira/ })).toBeInTheDocument();
   });
 });

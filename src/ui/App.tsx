@@ -1,69 +1,154 @@
 import { useEffect, useState } from 'react';
+import { statusOf } from '../domain/rules.ts';
+import { storageErrorText } from '../storage/db.ts';
+import { probeStorage, requestPersistence } from '../storage/repo.ts';
 import styles from './App.module.css';
+import { setCurrentTour, useCurrentTourId, useInvoices, useTours } from './hooks.ts';
+import { ToastProvider } from './toast.tsx';
+import ui from './ui.module.css';
 import { UpdatePrompt } from './UpdatePrompt.tsx';
 import { useOnline } from './useOnline.ts';
 import { VIEWS, viewFromHash, type ViewId } from './views.ts';
+import { BaseView } from './views/Base.tsx';
+import { HomeView } from './views/Home.tsx';
+import { InboxView } from './views/Inbox.tsx';
+import { SettingsView, SoonView } from './views/Settings.tsx';
+import { TourForm, ToursView } from './views/Tours.tsx';
+import { UploadView } from './views/Upload.tsx';
+
+/** Vistas que trabajan sobre la gira activa. */
+const NEEDS_TOUR: readonly ViewId[] = ['inicio', 'cargar', 'bandeja'];
 
 export function App() {
   const [view, setView] = useState<ViewId>(() => viewFromHash(location.hash));
+  const [storageError, setStorageError] = useState('');
+  const [newTour, setNewTour] = useState(false);
   const online = useOnline();
+  const tours = useTours();
+  const currentId = useCurrentTourId();
+  const all = useInvoices();
+  const tour = tours?.find((t) => t.id === currentId) ?? null;
+  const invoices = (all ?? []).filter((e) => e.tourId === currentId);
+  const pending = invoices.filter((e) => statusOf(e, all ?? []) !== 'validated').length;
 
   useEffect(() => {
-    const onHash = () => setView(viewFromHash(location.hash));
+    const onHash = () => {
+      setView(viewFromHash(location.hash));
+      document.getElementById('main')?.focus();
+    };
     window.addEventListener('hashchange', onHash);
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  useEffect(() => {
+    probeStorage()
+      .then(() => requestPersistence())
+      .catch((e: unknown) => setStorageError(storageErrorText(e)));
+  }, []);
+
   const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
+  const loading = tours === undefined || all === undefined || currentId === undefined;
+
+  const body = () => {
+    if (loading) return <div className={ui.empty}>Cargando…</div>;
+    if (NEEDS_TOUR.includes(view) && !tour)
+      return (
+        <div className={`${ui.card} ${ui.empty}`}>
+          <h1 className={styles.h1}>Bienvenido</h1>
+          <p>Crea tu primera gira para empezar a cargar facturas.</p>
+          <button type="button" className={ui.primary} onClick={() => setNewTour(true)}>
+            ＋ Nueva gira
+          </button>
+        </div>
+      );
+    switch (view) {
+      case 'inicio':
+        return tour && <HomeView tour={tour} invoices={invoices} all={all} />;
+      case 'cargar':
+        return tour && <UploadView tour={tour} />;
+      case 'bandeja':
+        return <InboxView invoices={invoices} all={all} />;
+      case 'base':
+        return <BaseView all={all} tours={tours} currentTourId={currentId} />;
+      case 'giras':
+        return <ToursView tours={tours} currentId={currentId} />;
+      case 'ajustes':
+        return <SettingsView />;
+      case 'respaldo':
+        return <SoonView title={current.label} phase={3} />;
+      default:
+        return <SoonView title={current.label} phase={2} />;
+    }
+  };
 
   return (
-    <div className={styles.app}>
-      <a className={styles.skip} href="#main">
-        Saltar al contenido
-      </a>
-      <aside className={styles.side}>
-        <div className={styles.brand}>
-          <span className={styles.logo} aria-hidden="true" />
-          <span>
-            <b>Viáticos</b>
-            <small>Giras de tenis</small>
-          </span>
-        </div>
-        <nav aria-label="Secciones">
-          <ul className={styles.nav}>
-            {VIEWS.map((v) => (
-              <li key={v.id}>
-                <a
-                  href={`#/${v.id}`}
-                  className={v.id === view ? styles.navOn : undefined}
-                  aria-current={v.id === view ? 'page' : undefined}
-                >
-                  {v.label}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <p className={styles.sideNote}>
-          Tus facturas se quedan en este dispositivo. Funciona sin internet.
-        </p>
-      </aside>
+    <ToastProvider>
+      <div className={styles.app}>
+        <a className={styles.skip} href="#main">
+          Saltar al contenido
+        </a>
+        <aside className={styles.side}>
+          <div className={styles.brand}>
+            <span className={styles.logo} aria-hidden="true" />
+            <span>
+              <b>Viáticos</b>
+              <small>Giras de tenis</small>
+            </span>
+          </div>
+          {tours && tours.length > 0 && (
+            <label className={styles.tourSel}>
+              <span>Gira activa</span>
+              <select value={currentId ?? ''} onChange={(e) => void setCurrentTour(e.target.value)}>
+                {tours.map((t) => (
+                  <option key={t.id} value={t.id}>
+                    {t.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <nav aria-label="Secciones">
+            <ul className={styles.nav}>
+              {VIEWS.map((v) => (
+                <li key={v.id}>
+                  <a
+                    href={`#/${v.id}`}
+                    className={v.id === view ? styles.navOn : undefined}
+                    aria-current={v.id === view ? 'page' : undefined}
+                  >
+                    {v.label}
+                    {v.id === 'bandeja' && pending > 0 && (
+                      <span className={styles.count} aria-label={`${pending} por revisar`}>
+                        {pending}
+                      </span>
+                    )}
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </nav>
+          <p className={styles.sideNote}>
+            Tus facturas se quedan en este dispositivo. Funciona sin internet.
+          </p>
+        </aside>
 
-      <main id="main" className={styles.main} tabIndex={-1}>
-        {!online && (
-          <p className={styles.offline} role="status">
-            Sin conexión: todo sigue funcionando en este dispositivo.
-          </p>
-        )}
-        <h1 className={styles.h1}>{current.label}</h1>
-        <section className={styles.card}>
-          <p>
-            Esqueleto de la versión de producción (fase 0). Las funciones del prototipo se irán
-            incorporando por fases.
-          </p>
-        </section>
-      </main>
-      <UpdatePrompt />
-    </div>
+        <main id="main" className={styles.main} tabIndex={-1}>
+          {storageError && (
+            <div className={ui.err} role="alert">
+              <b>No se pueden guardar datos.</b> {storageError} Mientras veas este aviso, nada de lo
+              que registres quedará guardado.
+            </div>
+          )}
+          {!online && (
+            <p className={styles.offline} role="status">
+              Sin conexión: todo sigue funcionando en este dispositivo.
+            </p>
+          )}
+          {body()}
+        </main>
+        {newTour && <TourForm tour={null} onClose={() => setNewTour(false)} />}
+        <UpdatePrompt />
+      </div>
+    </ToastProvider>
   );
 }
