@@ -3,13 +3,16 @@ import { statusOf } from '../domain/rules.ts';
 import { storageErrorText } from '../storage/db.ts';
 import { probeStorage, requestPersistence } from '../storage/repo.ts';
 import styles from './App.module.css';
-import { setCurrentTour, useCurrentTourId, useInvoices, useTours } from './hooks.ts';
+import { setCurrentTour, useCurrentTourId, useFunds, useInvoices, useTours } from './hooks.ts';
 import { ToastProvider } from './toast.tsx';
 import ui from './ui.module.css';
 import { UpdatePrompt } from './UpdatePrompt.tsx';
 import { useOnline } from './useOnline.ts';
 import { VIEWS, viewFromHash, type ViewId } from './views.ts';
 import { BaseView } from './views/Base.tsx';
+import { ExportView } from './views/Export.tsx';
+import { FundsView } from './views/Funds.tsx';
+import { RatesView } from './views/Rates.tsx';
 import { HomeView } from './views/Home.tsx';
 import { InboxView } from './views/Inbox.tsx';
 import { SettingsView, SoonView } from './views/Settings.tsx';
@@ -17,7 +20,14 @@ import { TourForm, ToursView } from './views/Tours.tsx';
 import { UploadView } from './views/Upload.tsx';
 
 /** Vistas que trabajan sobre la gira activa. */
-const NEEDS_TOUR: readonly ViewId[] = ['inicio', 'cargar', 'bandeja'];
+const NEEDS_TOUR: readonly ViewId[] = [
+  'inicio',
+  'cargar',
+  'bandeja',
+  'tasas',
+  'fondos',
+  'exportar',
+];
 
 export function App() {
   const [view, setView] = useState<ViewId>(() => viewFromHash(location.hash));
@@ -27,6 +37,7 @@ export function App() {
   const tours = useTours();
   const currentId = useCurrentTourId();
   const all = useInvoices();
+  const funds = useFunds(currentId);
   const tour = tours?.find((t) => t.id === currentId) ?? null;
   const invoices = (all ?? []).filter((e) => e.tourId === currentId);
   const pending = invoices.filter((e) => statusOf(e, all ?? []) !== 'validated').length;
@@ -74,10 +85,14 @@ export function App() {
         return <ToursView tours={tours} currentId={currentId} />;
       case 'ajustes':
         return <SettingsView />;
+      case 'tasas':
+        return tour && <RatesView tour={tour} invoices={invoices} />;
+      case 'fondos':
+        return tour && <FundsView tour={tour} invoices={invoices} funds={funds ?? []} />;
+      case 'exportar':
+        return tour && <ExportView tour={tour} invoices={invoices} funds={funds ?? []} />;
       case 'respaldo':
         return <SoonView title={current.label} phase={3} />;
-      default:
-        return <SoonView title={current.label} phase={2} />;
     }
   };
 

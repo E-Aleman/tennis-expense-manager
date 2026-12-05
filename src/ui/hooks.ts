@@ -1,8 +1,22 @@
 import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
-import type { Invoice, StoredFileMeta, Tour } from '../domain/types.ts';
+import type { Fund, Invoice, RateEntry, StoredFileMeta, Tour } from '../domain/types.ts';
 import { getDB } from '../storage/db.ts';
 import { getFile, setSetting } from '../storage/repo.ts';
+
+export function useRates(): RateEntry[] | undefined {
+  return useLiveQuery(() => getDB().rates.orderBy('[currency+date]').toArray(), []);
+}
+
+export function useFunds(tourId: string | null | undefined): Fund[] | undefined {
+  return useLiveQuery(
+    () =>
+      tourId
+        ? getDB().funds.where('tourId').equals(tourId).sortBy('date')
+        : Promise.resolve([] as Fund[]),
+    [tourId],
+  );
+}
 
 export function useTours(): Tour[] | undefined {
   return useLiveQuery(() => getDB().tours.orderBy('createdAt').toArray(), []);

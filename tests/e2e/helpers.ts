@@ -1,4 +1,4 @@
-import type { Browser, Page } from '@playwright/test';
+import { expect, type Browser, type Page } from '@playwright/test';
 
 /** Archivo para `setInputFiles`. */
 export interface FilePayload {
@@ -127,4 +127,37 @@ export async function createTour(page: Page, name: string, country = 'CRI'): Pro
   await dlg.getByLabel('País predeterminado').selectOption(country);
   await dlg.getByRole('button', { name: 'Guardar gira' }).click();
   await page.getByText('Gira creada').waitFor();
+}
+
+/** Resuelve en la bandeja lo que el OCR no puede saber (equipo, tipo de gasto, total dudoso) y valida. */
+export async function reviewAll(page: Page) {
+  await page.goto('/#/bandeja');
+  for (let i = 0; i < 12; i++) {
+    if (await page.getByText('Todo revisado.').isVisible()) return;
+    const editor = page.locator('section[aria-label^="Revisión de"]');
+    await editor.waitFor();
+    const dup = editor.getByTestId('dup-box');
+    if (await dup.isVisible()) {
+      await dup.getByRole('button', { name: /Es la misma/ }).click();
+      await page.getByText(/Fotos unidas/).waitFor();
+      continue;
+    }
+    const team = editor.getByRole('button', { name: 'Equipo femenino' });
+    if (await team.isVisible()) await team.click();
+    if (
+      (await editor.getByText('Tipo de gasto').isVisible()) &&
+      !(await editor.locator('input[maxlength="17"]').inputValue())
+    )
+      await editor.getByRole('button', { name: /Otro/ }).click();
+    const cands = editor.getByTestId('cands');
+    if (await cands.isVisible()) await cands.getByRole('button').first().click();
+    const validate = editor.getByRole('button', { name: 'Validar', exact: true });
+    await expect(validate).toBeEnabled();
+    await validate.click();
+    await page
+      .getByText(/validada$/)
+      .last()
+      .waitFor();
+  }
+  throw new Error('La bandeja no quedó vacía');
 }

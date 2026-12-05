@@ -14,7 +14,8 @@ export function parseNum(input: unknown): number {
   if (lc >= 0 && ld >= 0) {
     s = lc > ld ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
   } else if (lc >= 0) {
-    s = /^-?\d{1,3}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
+    // «1,234» son miles; «0,002» no puede serlo (corrige el legacy, que lo leía como 2).
+    s = /^-?[1-9]\d{0,2}(,\d{3})+$/.test(s) ? s.replace(/,/g, '') : s.replace(',', '.');
   }
   if (!/^-?\d*\.?\d+$/.test(s)) return NaN;
   return parseFloat(s);

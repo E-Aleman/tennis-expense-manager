@@ -2,6 +2,7 @@ import { buildDetail, isMeal } from '../domain/categories.ts';
 import { currencyOfCountry } from '../domain/geo.ts';
 import { applyConcept, findDuplicate } from '../domain/rules.ts';
 import type { ConfMap, Invoice, StoredFile, Tour } from '../domain/types.ts';
+import { USD_RATE } from '../liquidation/rates.ts';
 import type { ReceiptRead } from '../ocr/read.ts';
 import { nowISO, uid } from '../storage/ids.ts';
 
@@ -67,7 +68,7 @@ export function draftFromRead(
     dupOf: null,
     dupWhy: '',
     notDup: [],
-    rate: null,
+    rate: currency === 'USD' ? USD_RATE : null,
     uploadedAt: t,
     createdAt: t,
     updatedAt: t,
