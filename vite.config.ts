@@ -41,6 +41,9 @@ const cspPlugin = (): Plugin => ({
 
 export default defineConfig({
   base,
+  define: {
+    __APP_VERSION__: JSON.stringify(process.env.npm_package_version ?? '0.0.0'),
+  },
   plugins: [
     cspPlugin(),
     react(),
@@ -49,8 +52,8 @@ export default defineConfig({
       injectRegister: false,
       includeAssets: ['favicon.svg', 'icons/*.png'],
       manifest: {
-        name: 'Tennis Expense Manager',
-        short_name: 'Viáticos',
+        name: 'Kambira · Viáticos de gira',
+        short_name: 'Kambira',
         description: 'Viáticos y liquidaciones ITF de gira, sin conexión y en tu dispositivo.',
         lang: 'es',
         start_url: base,

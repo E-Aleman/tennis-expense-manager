@@ -30,6 +30,8 @@ const jobs: Job[] = [];
 let running = false;
 const listeners = new Set<() => void>();
 let seq = 0;
+/** Límite por archivo: una foto o PDF de factura normal pesa muy por debajo. */
+export const MAX_FILE_BYTES = 40 * 1024 * 1024;
 /** Motivo por el que la IA quedó desactivada en esta sesión (clave inválida, sin saldo). */
 let aiBlocked = '';
 export const resetAiBlock = (): void => {
@@ -63,6 +65,18 @@ export function enqueue(files: readonly File[], tour: Tour): void {
     if (!isAccepted(file)) {
       item.state = 'error';
       item.message = 'Formato no admitido (usa JPG, PNG, HEIC o PDF).';
+      items.push(item);
+      continue;
+    }
+    if (file.size > MAX_FILE_BYTES) {
+      item.state = 'error';
+      item.message = `Archivo demasiado grande (${(file.size / 1048576).toFixed(0)} MB; máximo ${MAX_FILE_BYTES / 1048576} MB).`;
+      items.push(item);
+      continue;
+    }
+    if (file.size === 0) {
+      item.state = 'error';
+      item.message = 'El archivo está vacío.';
       items.push(item);
       continue;
     }

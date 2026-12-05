@@ -4,6 +4,7 @@ import { storageErrorText } from '../storage/db.ts';
 import { probeStorage, requestPersistence } from '../storage/repo.ts';
 import styles from './App.module.css';
 import { setCurrentTour, useCurrentTourId, useFunds, useInvoices, useTours } from './hooks.ts';
+import { ErrorBoundary } from './ErrorBoundary.tsx';
 import { ToastProvider } from './toast.tsx';
 import ui from './ui.module.css';
 import { UpdatePrompt } from './UpdatePrompt.tsx';
@@ -113,8 +114,8 @@ export function App() {
           <div className={styles.brand}>
             <span className={styles.logo} aria-hidden="true" />
             <span>
-              <b>Viáticos</b>
-              <small>Giras de tenis</small>
+              <b>Kambira</b>
+              <small>Viáticos de gira</small>
             </span>
           </div>
           {tours && tours.length > 0 && (
@@ -166,7 +167,8 @@ export function App() {
               Sin conexión: todo sigue funcionando en este dispositivo.
             </p>
           )}
-          {body()}
+          {/* Un error en una vista no tumba el menú; cambiar de sección lo reinicia. */}
+          <ErrorBoundary key={view}>{body()}</ErrorBoundary>
         </main>
         {newTour && <TourForm tour={null} onClose={() => setNewTour(false)} />}
         <UpdatePrompt />
