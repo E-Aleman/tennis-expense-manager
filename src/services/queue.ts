@@ -1,6 +1,8 @@
 import { useSyncExternalStore } from 'react';
+import { AI_TYPES, AiError, readWithClaude } from '../ai/claude.ts';
+import { getAiSettings } from '../ai/settings.ts';
 import type { Tour } from '../domain/types.ts';
-import { readReceiptLocal } from '../ocr/read.ts';
+import { readReceiptLocal, type ReceiptRead } from '../ocr/read.ts';
 import { getDB, storageErrorText } from '../storage/db.ts';
 import { addInvoice, prepareFile } from '../storage/repo.ts';
 import { draftFromRead, isAccepted } from './ingest.ts';
@@ -28,6 +30,11 @@ const jobs: Job[] = [];
 let running = false;
 const listeners = new Set<() => void>();
 let seq = 0;
+/** Motivo por el que la IA quedó desactivada en esta sesión (clave inválida, sin saldo). */
+let aiBlocked = '';
+export const resetAiBlock = (): void => {
+  aiBlocked = '';
+};
 
 const emit = () => {
   items = [...items];
@@ -81,10 +88,23 @@ async function processJob({ item, file, tour }: Job): Promise<void> {
   try {
     const stored = await prepareFile(file);
     update(item.key, { message: 'Leyendo…' });
-    const read = await readReceiptLocal(
-      stored,
-      { country: tour.defaultCountry || null, team: tour.team },
-      (p) => update(item.key, { progress: p, message: `Leyendo ${Math.round(p * 100)} %` }),
+    const ctx = { country: tour.defaultCountry || null, team: tour.team };
+    let read: ReceiptRead | null = null;
+    let aiNote = '';
+    const ai = await getAiSettings();
+    if (ai.on && ai.key && !aiBlocked && navigator.onLine && AI_TYPES.test(stored.type)) {
+      update(item.key, { message: 'Leyendo con IA…' });
+      try {
+        read = { r: await readWithClaude(ai.key, stored, ctx), text: '', via: 'ia' };
+      } catch (e) {
+        const err = e instanceof AiError ? e : new AiError('la IA no respondió');
+        // Con una clave inválida o sin saldo no se insiste en esta sesión.
+        if (err.badKey) aiBlocked = err.message;
+        aiNote = `IA no disponible (${err.message}); se usó la lectura local`;
+      }
+    }
+    read ??= await readReceiptLocal(stored, ctx, (p) =>
+      update(item.key, { progress: p, message: `Leyendo ${Math.round(p * 100)} %` }),
     );
     const pool = await getDB().invoices.toArray();
     const draft = draftFromRead(tour, stored, read, pool);
@@ -96,6 +116,8 @@ async function processJob({ item, file, tour }: Job): Promise<void> {
       invoiceId: inv.id,
       message: [
         inv.docId,
+        read.via === 'ia' ? 'leída con IA' : '',
+        aiNote,
         read.error ? `sin lectura automática (${read.error})` : '',
         inv.dupOf ? `posible duplicado de ${dupDoc} (${inv.dupWhy})` : '',
       ]

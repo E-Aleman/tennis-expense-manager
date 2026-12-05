@@ -5,6 +5,27 @@ Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 
 ## [Sin publicar]
 
+### Añadido (fase 3)
+
+- Respaldo completo en ZIP (datos + documentos originales byte a byte con su huella SHA-256). La
+  clave de la IA nunca se incluye; la plantilla ITF propia, solo si se pide.
+- Restauración con vista previa (qué se agrega, reemplaza o borra), modos «combinar» y «reemplazar»,
+  en una sola transacción y verificando la huella de cada archivo.
+- Migración desde el prototipo: importa su respaldo (`data.json` + `files/`), convierte monedas y
+  países a códigos ISO y conserva los ID `F-00001`.
+- Adjuntar y quitar documentos de una factura existente; «Nuevo gasto manual» en la bandeja.
+- Lectura opcional con Claude (Anthropic): apagada por defecto, con la clave propia guardada solo en
+  el dispositivo, aviso de privacidad y costo, salida estructurada y vuelta automática al OCR local
+  si no hay red o la IA falla.
+- Recordatorio de respaldo, aviso de poco espacio y espacio usado en la vista Respaldo.
+- Accesibilidad verificada con axe (WCAG 2.1 A/AA) en todas las vistas y diálogos; navegación con
+  teclado; encabezado compacto en el celular.
+
+### Corregido (fase 3)
+
+- El botón «Actualizar» del aviso de versión nueva podía no hacer nada; ahora siempre recarga.
+- En la bandeja se ofrecían montos candidatos aunque el total se hubiera leído con confianza alta.
+
 ### Añadido (fase 2)
 
 - Tipos de cambio: tabla por moneda y fecha en los dos modos (moneda local por 1 USD / USD por

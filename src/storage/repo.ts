@@ -211,6 +211,40 @@ export async function mergeInvoices(keepId: string, dropId: string): Promise<Inv
   });
 }
 
+/** Adjunta documentos originales a una factura existente (p. ej. el comprobante de un gasto manual). */
+export async function attachFiles(
+  invoiceId: string,
+  files: readonly StoredFile[],
+): Promise<Invoice> {
+  const db = getDB();
+  return db.transaction('rw', db.invoices, db.files, async () => {
+    const e = await db.invoices.get(invoiceId);
+    if (!e) throw new Error('La factura ya no existe.');
+    await db.files.bulkPut([...files]);
+    const rec: Invoice = {
+      ...e,
+      fileIds: [...e.fileIds, ...files.map((f) => f.id)],
+      fileHash: e.fileHash || files[0]?.sha256 || '',
+      updatedAt: nowISO(),
+    };
+    await db.invoices.put(rec);
+    return rec;
+  });
+}
+
+/** Quita un documento de la factura y lo borra. */
+export async function detachFile(invoiceId: string, fileId: string): Promise<void> {
+  const db = getDB();
+  await db.transaction('rw', db.invoices, db.files, async () => {
+    const e = await db.invoices.get(invoiceId);
+    if (!e) return;
+    const fileIds = e.fileIds.filter((x) => x !== fileId);
+    const first = fileIds[0] ? await db.files.get(fileIds[0]) : undefined;
+    await db.files.delete(fileId);
+    await db.invoices.put({ ...e, fileIds, fileHash: first?.sha256 ?? '', updatedAt: nowISO() });
+  });
+}
+
 /** «No es duplicado»: se recuerda para no volver a preguntar. */
 export async function markNotDuplicate(id: string): Promise<void> {
   const db = getDB();

@@ -234,6 +234,41 @@
     display: none;
   }
 
+  /* Encabezado compacto en el celular: marca y gira activa en una fila, menú debajo. */
+  .side {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    gap: 8px 12px;
+    padding: 10px 12px 8px;
+  }
+
+  .side > nav {
+    grid-column: 1 / -1;
+  }
+
+  .brand small {
+    display: none;
+  }
+
+  .tourSel {
+    padding: 6px 10px;
+  }
+
+  /* La etiqueta sigue disponible para lectores de pantalla. */
+  .tourSel span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .nav a {
+    padding: 8px 12px;
+  }
+
   .main {
     padding: 16px 14px 60px;
   }
