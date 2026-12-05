@@ -52,3 +52,7 @@ tests/          unit/, e2e/, fixtures/ (solo facturas sintéticas)
 
 Este repositorio nunca debe contener facturas reales, respaldos ni datos personales. La carpeta
 `legacy/` (prototipo y muestras) está excluida en `.gitignore`.
+
+## Licencia
+
+[MIT](LICENSE).
