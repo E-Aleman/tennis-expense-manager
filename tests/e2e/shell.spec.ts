@@ -8,11 +8,11 @@ test('carga el shell, navega y no viola la CSP', async ({ page }) => {
   page.on('pageerror', (e) => errors.push(e.message));
 
   await page.goto('/');
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inicio');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenido');
 
   await page.getByRole('link', { name: 'Base' }).click();
   await expect(page).toHaveURL(/#\/base$/);
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Base');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Base consolidada');
 
   const csp = await page
     .locator('meta[http-equiv="Content-Security-Policy"]')
@@ -44,7 +44,7 @@ test('funciona sin conexión después de la primera visita', async ({ page, cont
 
   await context.setOffline(true);
   await page.reload();
-  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Inicio');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Bienvenido');
   await expect(page.getByRole('status').filter({ hasText: 'Sin conexión' })).toBeVisible();
   await context.setOffline(false);
 });
