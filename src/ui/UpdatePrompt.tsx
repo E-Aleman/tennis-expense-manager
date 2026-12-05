@@ -28,7 +28,12 @@ export function UpdatePrompt() {
         <button
           type="button"
           className={styles.btnPrimary}
-          onClick={() => void updateServiceWorker(true)}
+          onClick={() => {
+            void updateServiceWorker(true);
+            // Si el navegador ya activó la versión nueva (o no deja que el service worker controle
+            // la página), no llega el aviso de recarga: se recarga igual para que el botón funcione.
+            setTimeout(() => location.reload(), 2500);
+          }}
         >
           Actualizar
         </button>

@@ -1,8 +1,45 @@
+import { useLiveQuery } from 'dexie-react-hooks';
+import { useEffect, useState } from 'react';
 import { fmtAmount } from '../../domain/money.ts';
 import { statusOf } from '../../domain/rules.ts';
 import type { Invoice, Tour } from '../../domain/types.ts';
 import { totalsByCurrency } from '../../excel/base-export.ts';
+import { getSetting, storageInfo } from '../../storage/repo.ts';
 import s from '../ui.module.css';
+
+const DAY = 864e5;
+
+/** Recordatorios: respaldo pendiente y poco espacio en el dispositivo. */
+function Reminders({ count }: { count: number }) {
+  const last = useLiveQuery(() => getSetting<string>('lastBackup'), [], 'cargando');
+  const [usage, setUsage] = useState(0);
+  useEffect(() => {
+    void storageInfo().then((i) => setUsage(i && i.quota ? i.usage / i.quota : 0));
+  }, []);
+  // Se calcula una vez al montar (no en cada render) para que el componente sea puro.
+  const [now] = useState(() => Date.now());
+  const stale =
+    last !== 'cargando' && count > 0 && (!last || now - new Date(last).getTime() > 7 * DAY);
+  return (
+    <>
+      {usage > 0.8 && (
+        <div className={s.err} role="alert">
+          Queda poco espacio en este dispositivo ({Math.round(usage * 100)} % usado). Descarga un{' '}
+          <a href="#/respaldo">respaldo</a> y elimina giras antiguas.
+        </div>
+      )}
+      {stale && (
+        <div className={s.warn} data-testid="backup-reminder">
+          {last
+            ? 'Hace más de una semana que no respaldas tus datos.'
+            : 'Todavía no has hecho ningún respaldo.'}{' '}
+          Tus facturas solo están en este dispositivo: <a href="#/respaldo">descarga un respaldo</a>
+          .
+        </div>
+      )}
+    </>
+  );
+}
 
 export function HomeView({
   tour,
@@ -19,6 +56,7 @@ export function HomeView({
   const totals = totalsByCurrency(validated);
   return (
     <>
+      <Reminders count={all.length} />
       <div className={s.head}>
         <div>
           <h1>{tour.name}</h1>
