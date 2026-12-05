@@ -1,15 +1,25 @@
-import { useEffect, useState } from 'react';
-import { getFile } from '../../storage/repo.ts';
+import { useEffect, useRef, useState } from 'react';
 import { pdfThumb } from '../../ocr/pdf.ts';
+import { ACCEPT_ATTR } from '../../services/ingest.ts';
+import { getFile } from '../../storage/repo.ts';
 import { useFileUrl } from '../hooks.ts';
 import s from '../ui.module.css';
 
 const ZOOMS = [1, 1.5, 2, 3];
 
+interface Props {
+  fileIds: readonly string[];
+  /** Adjuntar más documentos (fotos de la misma compra, voucher, comprobante de un gasto manual). */
+  onAttach?: (files: File[]) => void;
+  /** Quitar el documento que se está viendo. */
+  onRemove?: (fileId: string) => void;
+}
+
 /** Documento original en grande, con zoom. Los PDF se muestran como imagen de la primera página. */
-export function FileView({ fileIds }: { fileIds: readonly string[] }) {
+export function FileView({ fileIds, onAttach, onRemove }: Props) {
   const [idx, setIdx] = useState(0);
   const [zoom, setZoom] = useState(0);
+  const input = useRef<HTMLInputElement>(null);
   const id = fileIds[Math.min(idx, fileIds.length - 1)];
   const f = useFileUrl(id);
   // La imagen del PDF se guarda junto con el id del archivo: si cambia el archivo, deja de aplicarse.
@@ -27,7 +37,38 @@ export function FileView({ fileIds }: { fileIds: readonly string[] }) {
     };
   }, [isPdf, id]);
 
-  if (!fileIds.length) return <div className={s.empty}>Sin documento adjunto.</div>;
+  const attach = onAttach && (
+    <>
+      <button
+        type="button"
+        className={`${s.btn} ${s.small}`}
+        onClick={() => input.current?.click()}
+      >
+        ＋ Adjuntar documento
+      </button>
+      <input
+        ref={input}
+        type="file"
+        hidden
+        multiple
+        accept={ACCEPT_ATTR}
+        data-testid="attach-input"
+        onChange={(e) => {
+          const list = [...(e.target.files ?? [])];
+          e.target.value = '';
+          if (list.length) onAttach(list);
+        }}
+      />
+    </>
+  );
+
+  if (!fileIds.length)
+    return (
+      <div className={s.empty}>
+        <p>Sin documento adjunto.</p>
+        {attach}
+      </div>
+    );
   if (!f) return <div className={s.empty}>Cargando documento…</div>;
 
   const isImg = f.type.startsWith('image/');
@@ -61,7 +102,7 @@ export function FileView({ fileIds }: { fileIds: readonly string[] }) {
         <span className={s.spacer} />
         {fileIds.length > 1 && (
           <span className={s.muted}>
-            Foto {idx + 1} de {fileIds.length}{' '}
+            Documento {idx + 1} de {fileIds.length}{' '}
             <button
               type="button"
               className={`${s.btn} ${s.small}`}
@@ -86,6 +127,23 @@ export function FileView({ fileIds }: { fileIds: readonly string[] }) {
           </div>
         )}
       </div>
+      {(onAttach || onRemove) && (
+        <div className={s.row} style={{ marginTop: 8 }}>
+          {attach}
+          {onRemove && id && (
+            <button
+              type="button"
+              className={`${s.danger} ${s.small}`}
+              onClick={() => {
+                setIdx(0);
+                onRemove(id);
+              }}
+            >
+              Quitar este documento
+            </button>
+          )}
+        </div>
+      )}
     </div>
   );
 }

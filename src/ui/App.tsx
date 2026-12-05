@@ -9,13 +9,14 @@ import ui from './ui.module.css';
 import { UpdatePrompt } from './UpdatePrompt.tsx';
 import { useOnline } from './useOnline.ts';
 import { VIEWS, viewFromHash, type ViewId } from './views.ts';
+import { BackupView } from './views/Backup.tsx';
 import { BaseView } from './views/Base.tsx';
 import { ExportView } from './views/Export.tsx';
 import { FundsView } from './views/Funds.tsx';
 import { RatesView } from './views/Rates.tsx';
 import { HomeView } from './views/Home.tsx';
 import { InboxView } from './views/Inbox.tsx';
-import { SettingsView, SoonView } from './views/Settings.tsx';
+import { SettingsView } from './views/Settings.tsx';
 import { TourForm, ToursView } from './views/Tours.tsx';
 import { UploadView } from './views/Upload.tsx';
 
@@ -57,7 +58,6 @@ export function App() {
       .catch((e: unknown) => setStorageError(storageErrorText(e)));
   }, []);
 
-  const current = VIEWS.find((v) => v.id === view) ?? VIEWS[0];
   const loading = tours === undefined || all === undefined || currentId === undefined;
 
   const body = () => {
@@ -78,7 +78,7 @@ export function App() {
       case 'cargar':
         return tour && <UploadView tour={tour} />;
       case 'bandeja':
-        return <InboxView invoices={invoices} all={all} />;
+        return tour && <InboxView tour={tour} invoices={invoices} all={all} />;
       case 'base':
         return <BaseView all={all} tours={tours} currentTourId={currentId} />;
       case 'giras':
@@ -92,7 +92,7 @@ export function App() {
       case 'exportar':
         return tour && <ExportView tour={tour} invoices={invoices} funds={funds ?? []} />;
       case 'respaldo':
-        return <SoonView title={current.label} phase={3} />;
+        return <BackupView />;
     }
   };
 

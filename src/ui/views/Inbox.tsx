@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import { fmtAmount } from '../../domain/money.ts';
 import { blockers, statusOf } from '../../domain/rules.ts';
 import { fmtDate } from '../../domain/text.ts';
-import type { Invoice } from '../../domain/types.ts';
+import type { Invoice, Tour } from '../../domain/types.ts';
+import { createManualInvoice } from '../../services/manual.ts';
 import { USD_RATE } from '../../liquidation/rates.ts';
 import { storageErrorText } from '../../storage/db.ts';
 import { saveInvoices } from '../../storage/repo.ts';
@@ -12,7 +13,15 @@ import { useToast } from '../toast.tsx';
 import s from '../ui.module.css';
 
 /** Bandeja de revisión: facturas por revisar o con posible duplicado. */
-export function InboxView({ invoices, all }: { invoices: Invoice[]; all: Invoice[] }) {
+export function InboxView({
+  tour,
+  invoices,
+  all,
+}: {
+  tour: Tour;
+  invoices: Invoice[];
+  all: Invoice[];
+}) {
   const toast = useToast();
   const pending = useMemo(
     () =>
@@ -24,6 +33,16 @@ export function InboxView({ invoices, all }: { invoices: Invoice[]; all: Invoice
   const [sel, setSel] = useState<string | null>(null);
   const current = pending.find((e) => e.id === sel) ?? pending[0];
   const ready = pending.filter((e) => blockers(e, all).length === 0);
+
+  const newManual = async () => {
+    try {
+      const inv = await createManualInvoice(tour);
+      setSel(inv.id);
+      toast(`${inv.docId} creada: completa los datos y adjunta el comprobante`);
+    } catch (e) {
+      toast(`NO se guardó: ${storageErrorText(e)}`, true);
+    }
+  };
 
   const validateReady = async () => {
     if (!ready.length) return;
@@ -55,14 +74,19 @@ export function InboxView({ invoices, all }: { invoices: Invoice[]; all: Invoice
               : 'Todo revisado.'}
           </p>
         </div>
-        <button
-          type="button"
-          className={s.accent}
-          disabled={!ready.length}
-          onClick={() => void validateReady()}
-        >
-          Validar las que están listas ({ready.length})
-        </button>
+        <div className={s.row}>
+          <button type="button" className={s.btn} onClick={() => void newManual()}>
+            ＋ Nuevo gasto manual
+          </button>
+          <button
+            type="button"
+            className={s.accent}
+            disabled={!ready.length}
+            onClick={() => void validateReady()}
+          >
+            Validar las que están listas ({ready.length})
+          </button>
+        </div>
       </div>
       {!current ? (
         <div className={`${s.card} ${s.empty}`}>

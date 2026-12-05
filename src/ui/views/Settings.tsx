@@ -125,14 +125,3 @@ export function SettingsView() {
     </>
   );
 }
-
-export function SoonView({ title, phase }: { title: string; phase: number }) {
-  return (
-    <>
-      <div className={s.head}>
-        <h1>{title}</h1>
-      </div>
-      <div className={`${s.card} ${s.empty}`}>Disponible en la fase {phase}.</div>
-    </>
-  );
-}

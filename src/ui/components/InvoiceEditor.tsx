@@ -27,7 +27,15 @@ import {
 import { fmtDate } from '../../domain/text.ts';
 import type { ConfField, Invoice } from '../../domain/types.ts';
 import { storageErrorText } from '../../storage/db.ts';
-import { deleteInvoice, markNotDuplicate, mergeInvoices, saveInvoice } from '../../storage/repo.ts';
+import {
+  attachFiles,
+  deleteInvoice,
+  detachFile,
+  markNotDuplicate,
+  mergeInvoices,
+  prepareFile,
+  saveInvoice,
+} from '../../storage/repo.ts';
 import { useToast } from '../toast.tsx';
 import s from '../ui.module.css';
 import { FileView } from './FileView.tsx';
@@ -144,7 +152,23 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
   return (
     <div className={s.editor}>
       <div className={s.viewer}>
-        <FileView fileIds={e.fileIds} />
+        <FileView
+          fileIds={e.fileIds}
+          onAttach={(files) =>
+            void run(async () => {
+              // Se guarda primero lo editado: adjuntar recarga la factura desde la base.
+              if (dirty) await saveInvoice(e);
+              await attachFiles(e.id, await Promise.all(files.map(prepareFile)));
+            }, 'Documento adjuntado')
+          }
+          onRemove={(fileId) =>
+            confirm('¿Quitar este documento de la factura? Se borrará el archivo original.') &&
+            void run(async () => {
+              if (dirty) await saveInvoice(e);
+              await detachFile(e.id, fileId);
+            }, 'Documento quitado')
+          }
+        />
       </div>
       <div>
         <div className={s.row} style={{ marginBottom: 8 }}>
