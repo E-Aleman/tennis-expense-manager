@@ -3,6 +3,29 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.0.1] - 2026-12-05
+
+Revisión completa en el celular (pantallas de 375 y 412 px).
+
+### Corregido
+
+- El selector «Gira activa» tenía letra de 15 px: en iPhone, tocarlo hacía zoom en toda la página.
+  Ahora todos los campos usan 16 px.
+- Botones, menú y opciones con un área de toque de al menos 40–44 px.
+- Con la app instalada en un iPhone con muesca, el contenido ya no queda debajo de la muesca ni de
+  la barra inferior (márgenes seguros).
+- Con un diálogo abierto, la página de fondo ya no se desplaza; dentro de la foto, el desplazamiento
+  no arrastra la página.
+- La foto de la factura al 100 % entra completa (sin una barra de desplazamiento dentro de otra).
+- Los diálogos usan la altura real visible del celular (sin la barra del navegador).
+- Toques inmediatos, sin la espera del doble toque.
+- Etiquetas de estado algo más grandes; el botón «Quitar filtros» alineado.
+
+### Añadido
+
+- Prueba automática en el celular (375 y 412 px) que falla si algo se mueve al cargar, se sale por
+  el costado, es demasiado pequeño para el dedo o provocaría el zoom de iPhone.
+
 ## [1.0.0] - 2026-12-05
 
 Primera versión estable, publicada en https://kambira.app.
