@@ -52,6 +52,13 @@ export function App() {
     return () => window.removeEventListener('hashchange', onHash);
   }, []);
 
+  // En el celular el menú se desplaza: la sección activa siempre queda a la vista.
+  useEffect(() => {
+    document
+      .querySelector('nav [aria-current="page"]')
+      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  }, [view]);
+
   useEffect(() => {
     probeStorage()
       .then(() => requestPersistence())

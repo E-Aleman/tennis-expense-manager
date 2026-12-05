@@ -106,8 +106,8 @@ export function HomeView({
           </div>
         )}
         <p className={s.muted}>
-          Los montos se muestran en su moneda original. La conversión a USD se hace en la
-          liquidación (fase 2).
+          Los montos se muestran en su moneda original. La conversión a USD y el saldo con la ITF
+          están en <a href="#/fondos">Fondos</a> y <a href="#/exportar">Exportar</a>.
         </p>
       </section>
     </>

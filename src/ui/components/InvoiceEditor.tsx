@@ -307,7 +307,8 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
               onChange={(x) => setNum('total', x.target.value)}
             />
           </Field>
-          {(issue || (e.totalCandidates.length > 1 && !e.totalConfirmed)) && (
+          {(issue ||
+            (e.totalCandidates.length > 1 && !e.totalConfirmed && e.conf.amount !== 'high')) && (
             <div className={`${s.full} ${s.cands}`} data-testid="cands">
               <span className={s.muted}>
                 {issue === 'alto'
