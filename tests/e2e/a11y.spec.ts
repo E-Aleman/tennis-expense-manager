@@ -15,7 +15,7 @@ const VIEWS = [
   'ajustes',
 ];
 
-test('accesibilidad (WCAG 2 A/AA) en todas las vistas, con datos', async ({ page }) => {
+test('accesibilidad (WCAG 2 A/AA) en todas las vistas, con datos', async ({ page, isMobile }) => {
   test.setTimeout(180_000);
   await page.goto('/');
   await createTour(page, 'Gira accesible');
@@ -59,7 +59,12 @@ test('accesibilidad (WCAG 2 A/AA) en todas las vistas, con datos', async ({ page
     await page.keyboard.press('Escape');
   }
   await page.goto('/#/base');
-  await page.getByRole('row').filter({ hasText: 'F-00001' }).click();
+  // En el celular la base se muestra en tarjetas; en escritorio, en tabla.
+  await (
+    isMobile
+      ? page.getByRole('button', { name: /HOTEL CASA ANTIGUA/ })
+      : page.getByRole('row').filter({ hasText: 'F-00001' })
+  ).click();
   await page.getByRole('dialog').waitFor();
   await check('diálogo factura');
   expect(problems, problems.join('\n')).toEqual([]);

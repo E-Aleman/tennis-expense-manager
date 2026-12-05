@@ -56,7 +56,7 @@ export function App() {
   useEffect(() => {
     document
       .querySelector('nav [aria-current="page"]')
-      ?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+      ?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [view]);
 
   useEffect(() => {
