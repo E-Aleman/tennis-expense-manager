@@ -21,6 +21,12 @@ test.describe('facturas: carga, revisión, base y sin conexión', () => {
   test('flujo completo con 6 documentos', async ({ page, browser, context }) => {
     page.on('dialog', (d) => void d.accept());
     const csp: string[] = [];
+    // Privacidad: la app no debe pedir NADA a otro dominio (ni CDNs, ni analítica, ni fuentes).
+    const thirdParty = new Set<string>();
+    page.on('request', (r) => {
+      const u = new URL(r.url());
+      if (!/^(blob|data):/.test(u.protocol) && u.hostname !== 'localhost') thirdParty.add(u.origin);
+    });
     page.on('console', (m) => {
       if (/Content Security Policy|Refused to/i.test(m.text())) csp.push(m.text());
     });
@@ -116,6 +122,7 @@ test.describe('facturas: carga, revisión, base y sin conexión', () => {
 
     // OCR (WASM) y pdf.js funcionan con la CSP estricta, sin violaciones.
     expect(csp).toEqual([]);
+    expect([...thirdParty]).toEqual([]);
   });
 });
 

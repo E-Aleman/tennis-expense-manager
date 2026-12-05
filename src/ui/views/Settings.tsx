@@ -218,6 +218,23 @@ export function SettingsView() {
       </section>
       <OwnTemplateCard />
       <AiCard />
+      <section className={s.card} aria-labelledby="about-title">
+        <h2 id="about-title">Acerca de Kambira</h2>
+        <p data-testid="app-version">
+          Versión <b>{__APP_VERSION__}</b> · Código abierto (licencia MIT):{' '}
+          <a
+            href="https://github.com/E-Aleman/tennis-expense-manager"
+            target="_blank"
+            rel="noreferrer"
+          >
+            github.com/E-Aleman/tennis-expense-manager
+          </a>
+        </p>
+        <p className={s.muted}>
+          Sin cuentas, sin servidor, sin analítica ni telemetría. Tus facturas nunca salen de este
+          dispositivo, salvo que actives la lectura con IA.
+        </p>
+      </section>
     </>
   );
 }

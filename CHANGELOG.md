@@ -3,7 +3,20 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [versionado semántico](https://semver.org/lang/es/).
 
-## [Sin publicar]
+## [1.0.0] - 2026-12-05
+
+Primera versión estable, publicada en https://kambira.app.
+
+### Añadido (fase 4)
+
+- Marca **Kambira** en la app, el título y el manifiesto; versión visible en _Ajustes_.
+- Pantalla de error que no deja la app en blanco (los datos siguen guardados y el menú sigue
+  funcionando).
+- Límite de 40 MB por archivo y aviso claro para archivos vacíos o dañados.
+- Prueba de rendimiento: 20 fotos de ~4 MB más un PDF dañado y un archivo vacío, midiendo que la
+  interfaz no se congele.
+- Prueba de privacidad: durante todo el flujo la app no hace ninguna petición a otros dominios.
+- README final en español (instalación en el celular, uso, privacidad y limitaciones).
 
 ### Añadido (fase 3)
 
