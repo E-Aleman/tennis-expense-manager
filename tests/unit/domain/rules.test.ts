@@ -85,16 +85,43 @@ describe('reglas de facturas', () => {
   });
 
   it('duplicados: mismo archivo, misma factura, mismo total y fecha', () => {
-    const a = makeInvoice({ id: 'a', fileHash: 'h1', invoiceNo: 'A-100', merchant: 'Hotel Uno', total: 50, currency: 'USD', issueDate: '2026-11-01' });
-    expect(findDuplicate(makeInvoice({ id: 'b', fileHash: 'h1' }), [a])?.why).toBe('es el mismo archivo');
-    expect(findDuplicate(makeInvoice({ id: 'b', invoiceNo: 'a100', merchant: 'HOTEL UNO' }), [a])?.why).toMatch(/factura/);
-    expect(findDuplicate(makeInvoice({ id: 'b', total: 50, currency: 'USD', issueDate: '2026-11-01' }), [a])?.why).toBe('mismo total y misma fecha');
-    expect(findDuplicate(makeInvoice({ id: 'b', total: 50, currency: 'USD', issueDate: '2026-11-02' }), [a])).toBeNull();
+    const a = makeInvoice({
+      id: 'a',
+      fileHash: 'h1',
+      invoiceNo: 'A-100',
+      merchant: 'Hotel Uno',
+      total: 50,
+      currency: 'USD',
+      issueDate: '2026-11-01',
+    });
+    expect(findDuplicate(makeInvoice({ id: 'b', fileHash: 'h1' }), [a])?.why).toBe(
+      'es el mismo archivo',
+    );
+    expect(
+      findDuplicate(makeInvoice({ id: 'b', invoiceNo: 'a100', merchant: 'HOTEL UNO' }), [a])?.why,
+    ).toMatch(/factura/);
+    expect(
+      findDuplicate(makeInvoice({ id: 'b', total: 50, currency: 'USD', issueDate: '2026-11-01' }), [
+        a,
+      ])?.why,
+    ).toBe('mismo total y misma fecha');
+    expect(
+      findDuplicate(makeInvoice({ id: 'b', total: 50, currency: 'USD', issueDate: '2026-11-02' }), [
+        a,
+      ]),
+    ).toBeNull();
     expect(findDuplicate(makeInvoice({ id: 'b', fileHash: 'h1', notDup: ['a'] }), [a])).toBeNull();
-  }); // prettier-ignore
+  });
 
   it('estado y bloqueos para validar', () => {
-    const ok = makeInvoice({ issueDate: '2026-11-01', total: 10, currency: 'USD', country: 'USA', cat: 'hotel', concept: 'Hotel' });
+    const ok = makeInvoice({
+      issueDate: '2026-11-01',
+      total: 10,
+      currency: 'USD',
+      country: 'USA',
+      cat: 'hotel',
+      concept: 'Hotel',
+    });
     expect(blockers(ok, [ok])).toEqual([]);
     const meal = applyConcept(makeInvoice({ ...ok, cat: '' }), 'cena', '');
     expect(blockers(meal, [meal])).toContain('equipo');
@@ -102,20 +129,31 @@ describe('reglas de facturas', () => {
     expect(statusOf(dup, [ok, dup])).toBe('duplicate');
     expect(blockers(dup, [ok, dup])).toContain('resolver el posible duplicado');
     expect(statusOf(makeInvoice({ state: 'validated' }), [])).toBe('validated');
-  }); // prettier-ignore
+  });
 
   it('monto alto o dudoso se pide confirmar, salvo confirmado', () => {
     expect(amountIssue(makeInvoice({ total: 2350, currency: 'USD', cat: 'cena' }))).toBe('alto');
-    expect(amountIssue(makeInvoice({ total: 20, currency: 'USD', conf: { amount: 'low' } }))).toBe('dudoso');
-    expect(amountIssue(makeInvoice({ total: 2350, currency: 'USD', totalConfirmed: true }))).toBe('');
-  }); // prettier-ignore
+    expect(amountIssue(makeInvoice({ total: 20, currency: 'USD', conf: { amount: 'low' } }))).toBe(
+      'dudoso',
+    );
+    expect(amountIssue(makeInvoice({ total: 2350, currency: 'USD', totalConfirmed: true }))).toBe(
+      '',
+    );
+  });
 
   it('alertas de inconsistencia', () => {
     const now = new Date('2026-12-04T12:00:00');
-    const e = makeInvoice({ subtotal: 100, tax: 13, total: 150, issueDate: '2027-01-30', country: 'CRI', currency: 'GTQ' });
+    const e = makeInvoice({
+      subtotal: 100,
+      tax: 13,
+      total: 150,
+      issueDate: '2027-01-30',
+      country: 'CRI',
+      currency: 'GTQ',
+    });
     const al = alertsOf(e, now);
     expect(al.some((x) => x.includes('no coincide'))).toBe(true);
     expect(al).toContain('la fecha de emisión está en el futuro');
     expect(al.some((x) => x.includes('GTQ'))).toBe(true);
-  }); // prettier-ignore
+  });
 });

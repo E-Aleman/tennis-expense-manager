@@ -41,11 +41,33 @@ export function statusOf(e: Invoice, all: readonly Invoice[]): VisibleStatus {
 
 /** Valor de referencia aproximado en USD, solo para detectar montos fuera de lo normal. */
 const REF_USD: Record<string, number> = {
-  CRC: 0.002, GTQ: 0.13, HNL: 0.04, NIO: 0.027, MXN: 0.055, COP: 0.00025, DOP: 0.016, PEN: 0.27,
-  CLP: 0.0011, ARS: 0.001, BRL: 0.18, EUR: 1.1, GBP: 1.27, BOB: 0.145, PYG: 0.00013, UYU: 0.025,
-  JMD: 0.0064, TTD: 0.147, CAD: 0.72, BZD: 0.5, BSD: 1, BBD: 0.5, XCD: 0.37, HTG: 0.0076,
-  VES: 0.02, USD: 1,
-}; // prettier-ignore
+  CRC: 0.002,
+  GTQ: 0.13,
+  HNL: 0.04,
+  NIO: 0.027,
+  MXN: 0.055,
+  COP: 0.00025,
+  DOP: 0.016,
+  PEN: 0.27,
+  CLP: 0.0011,
+  ARS: 0.001,
+  BRL: 0.18,
+  EUR: 1.1,
+  GBP: 1.27,
+  BOB: 0.145,
+  PYG: 0.00013,
+  UYU: 0.025,
+  JMD: 0.0064,
+  TTD: 0.147,
+  CAD: 0.72,
+  BZD: 0.5,
+  BSD: 1,
+  BBD: 0.5,
+  XCD: 0.37,
+  HTG: 0.0076,
+  VES: 0.02,
+  USD: 1,
+};
 
 const roughUsd = (e: Pick<Invoice, 'total' | 'currency' | 'rate'>): number => {
   if (!isNum(e.total)) return NaN;

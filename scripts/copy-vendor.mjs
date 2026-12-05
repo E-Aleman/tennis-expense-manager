@@ -31,4 +31,6 @@ for (const [from, to] of copies) {
   const st = statSync(from);
   total += st.isFile() ? st.size : 0;
 }
-console.log(`vendor: recursos copiados a ${out} (${(total / 1048576).toFixed(1)} MB en archivos sueltos)`);
+console.log(
+  `vendor: recursos copiados a ${out} (${(total / 1048576).toFixed(1)} MB en archivos sueltos)`,
+);

@@ -60,11 +60,23 @@ export const GROUPS = [
 export type GroupKey = (typeof GROUPS)[number]['k'];
 
 export const CAT_GROUP: Readonly<Record<CatKey, GroupKey>> = {
-  desayuno: 'alimentacion', almuerzo: 'alimentacion', cena: 'alimentacion', merienda: 'alimentacion',
-  hidratacion: 'alimentacion', hotel: 'hospedaje', taxi: 'transporte', transporte: 'transporte',
-  vuelo: 'transporte', combustible: 'combustible', super: 'supermercado', material: 'deportivos',
-  inscripcion: 'deportivos', lavanderia: 'lavanderia', farmacia: 'medicos', otro: 'otros',
-}; // prettier-ignore
+  desayuno: 'alimentacion',
+  almuerzo: 'alimentacion',
+  cena: 'alimentacion',
+  merienda: 'alimentacion',
+  hidratacion: 'alimentacion',
+  hotel: 'hospedaje',
+  taxi: 'transporte',
+  transporte: 'transporte',
+  vuelo: 'transporte',
+  combustible: 'combustible',
+  super: 'supermercado',
+  material: 'deportivos',
+  inscripcion: 'deportivos',
+  lavanderia: 'lavanderia',
+  farmacia: 'medicos',
+  otro: 'otros',
+};
 
 export const groupOf = (e: { cat: CatKey | ''; catHint?: string }): GroupKey | '' =>
   e.cat ? CAT_GROUP[e.cat] : e.catHint === 'comida' ? 'alimentacion' : '';
