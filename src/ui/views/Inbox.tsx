@@ -3,6 +3,7 @@ import { fmtAmount } from '../../domain/money.ts';
 import { blockers, statusOf } from '../../domain/rules.ts';
 import { fmtDate } from '../../domain/text.ts';
 import type { Invoice } from '../../domain/types.ts';
+import { USD_RATE } from '../../liquidation/rates.ts';
 import { storageErrorText } from '../../storage/db.ts';
 import { saveInvoices } from '../../storage/repo.ts';
 import { editorKey, InvoiceEditor } from '../components/InvoiceEditor.tsx';
@@ -29,7 +30,13 @@ export function InboxView({ invoices, all }: { invoices: Invoice[]; all: Invoice
     try {
       const t = new Date().toISOString();
       await saveInvoices(
-        ready.map((e) => ({ ...e, state: 'validated', validatedAt: t, totalConfirmed: true })),
+        ready.map((e) => ({
+          ...e,
+          rate: e.rate ?? (e.currency === 'USD' ? USD_RATE : null),
+          state: 'validated',
+          validatedAt: t,
+          totalConfirmed: true,
+        })),
       );
       toast(`${ready.length} factura(s) validadas`);
     } catch (e) {

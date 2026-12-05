@@ -11,7 +11,10 @@ import {
   type TeamChoice,
 } from '../../domain/categories.ts';
 import { COUNTRIES, CURRENCIES } from '../../domain/geo.ts';
-import { fmtAmount, isNum, parseNum } from '../../domain/money.ts';
+import { fmtAmount, fmtRate, isNum, parseNum } from '../../domain/money.ts';
+import { rateOptions, USD_RATE } from '../../liquidation/rates.ts';
+import { useRates } from '../hooks.ts';
+import { RateInput } from './RateInput.tsx';
 import {
   alertsOf,
   amountIssue,
@@ -55,6 +58,7 @@ export const editorKey = (e: Invoice): string => `${e.id}:${e.updatedAt}`;
 
 export function InvoiceEditor({ invoice, all, onDone }: Props) {
   const toast = useToast();
+  const rates = useRates() ?? [];
   const [e, setE] = useState<Invoice>(invoice);
   const [nums, setNums] = useState(() => ({
     subtotal: numText(invoice.subtotal),
@@ -74,6 +78,9 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
     setE((x) => {
       const n = { ...x, ...p };
       if (conf) n.conf = { ...x.conf, [conf]: 'high' };
+      // Un tipo de cambio de otra moneda nunca se conserva: al cambiar la moneda se vuelve a elegir.
+      if ('currency' in p && p.currency !== x.currency)
+        n.rate = p.currency === 'USD' ? USD_RATE : null;
       if (!n.detailManual && ('merchant' in p || 'invoiceNo' in p || 'issueTime' in p))
         n.detail = buildDetail(n);
       return n;
@@ -125,6 +132,7 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
       () =>
         saveInvoice({
           ...e,
+          rate: e.rate ?? (e.currency === 'USD' ? USD_RATE : null),
           state: 'validated',
           validatedAt: new Date().toISOString(),
           totalConfirmed: true,
@@ -300,6 +308,51 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
                   {fmtAmount(e.total)} es correcto
                 </button>
               )}
+            </div>
+          )}
+          {e.currency && e.currency !== 'USD' && (
+            <div className={s.full} data-testid="rate-box">
+              <span className={s.muted}>
+                Tipo de cambio para la liquidación{' '}
+                {e.rate
+                  ? `(aplicado: 1 USD = ${fmtRate(1 / e.rate.usdPerUnit)} ${e.currency}${isNum(e.total) ? ` → ${fmtAmount(e.total * e.rate.usdPerUnit)} USD` : ''})`
+                  : '(sin aplicar)'}
+              </span>
+              <div className={s.cands}>
+                {rateOptions(
+                  {
+                    currency: e.currency,
+                    date: e.issueDate,
+                    amount: e.total,
+                    printedRate: e.printedRate,
+                    current: e.rate,
+                  },
+                  rates,
+                ).map((o, i) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    className={
+                      e.rate && Math.abs(e.rate.usdPerUnit - o.rate.usdPerUnit) < 1e-12
+                        ? s.chipOn
+                        : s.chip
+                    }
+                    onClick={() => set({ rate: o.rate })}
+                  >
+                    {o.label}: 1 USD = {fmtRate(1 / o.rate.usdPerUnit)}
+                    {i === 0 ? ' ★' : ''}
+                  </button>
+                ))}
+              </div>
+              <details>
+                <summary className={s.muted}>Escribir otro tipo</summary>
+                <RateInput
+                  currency={e.currency}
+                  amount={e.total}
+                  initial={e.rate}
+                  onChange={(r) => r && set({ rate: r })}
+                />
+              </details>
             </div>
           )}
           <Field label="Método de pago">

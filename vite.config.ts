@@ -76,6 +76,7 @@ export default defineConfig({
         globPatterns: [
           '**/*.{js,mjs,css,html,svg,png,webmanifest}',
           'vendor/**/*.{js,wasm,gz,bcmap,pfb,ttf}',
+          'templates/*.xlsx',
         ],
         maximumFileSizeToCacheInBytes: 8 * 1024 * 1024,
         navigateFallback: 'index.html',
