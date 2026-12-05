@@ -88,6 +88,49 @@
   font-weight: 700;
 }
 
+.tourSel {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  background: rgb(255 255 255 / 7%);
+  border: 1px solid rgb(255 255 255 / 10%);
+  border-radius: 14px;
+  padding: 9px 12px;
+}
+
+.tourSel span {
+  color: #a9b8cb;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.tourSel select {
+  background: transparent;
+  color: #fff;
+  border: 0;
+  font-weight: 700;
+  font-size: 15px;
+  padding: 0;
+}
+
+.tourSel option {
+  color: #000;
+}
+
+.count {
+  display: inline-block;
+  margin-left: 6px;
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 99px;
+  background: #ffb547;
+  color: var(--ink);
+  font-size: 12px;
+  font-weight: 800;
+  text-align: center;
+}
+
 .sideNote {
   margin-top: auto;
   font-size: 12px;
@@ -127,7 +170,8 @@
 .toast {
   position: fixed;
   left: 50%;
-  bottom: 24px;
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  max-width: calc(100vw - 20px);
   transform: translateX(-50%);
   display: flex;
   gap: 8px;
@@ -175,6 +219,11 @@
   .nav {
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .nav::-webkit-scrollbar {
+    display: none;
   }
 
   .nav a {
