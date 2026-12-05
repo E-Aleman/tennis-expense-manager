@@ -1,0 +1,34 @@
+# Dependencias y builds
+node_modules/
+dist/
+dev-dist/
+coverage/
+*.tsbuildinfo
+
+# Pruebas
+test-results/
+playwright-report/
+blob-report/
+playwright/.cache/
+
+# Prototipo y datos personales: nunca se suben
+legacy/
+**/muestras/
+*.backup.zip
+Respaldo_*.zip
+Liquidacion_*.zip
+Base_facturas_*
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Editor / SO
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+.idea/
+*.log
+.claude/settings.local.json
