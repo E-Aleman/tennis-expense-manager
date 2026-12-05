@@ -5,6 +5,8 @@ el propio dispositivo, organiza los gastos por gira y genera el formulario ofici
 («DEV Officers Expense Form») con los saldos cuadrados.
 
 > **Estado:** en construcción por fases. Ver [CHANGELOG.md](CHANGELOG.md).
+>
+> **App:** https://kambira.app
 
 ## Principios
 
