@@ -1,0 +1,8 @@
+dist
+dev-dist
+coverage
+legacy
+playwright-report
+test-results
+package-lock.json
+public/**/*.svg
