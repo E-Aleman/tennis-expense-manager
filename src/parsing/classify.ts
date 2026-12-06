@@ -18,7 +18,7 @@ const RULES: readonly (readonly [RegExp, CatKey])[] = [
     /autobus|\bbus\b|shuttle|transporte|tica bus|peaje|toll|parqueo|parking|estacionamiento/,
     'transporte',
   ],
-  [/farmacia|pharmacy|drug/, 'farmacia'],
+  [/farmac|pharmac|drug/, 'farmacia'],
   [/gasolinera|gasolina|combustible|fuel|gas station|servicentro/, 'combustible'],
   [/lavanderia|laundry/, 'lavanderia'],
   [/inscripci|torneo|tournament|entry fee/, 'inscripcion'],
@@ -26,7 +26,12 @@ const RULES: readonly (readonly [RegExp, CatKey])[] = [
 ];
 
 const FOOD =
-  /restaurante?|\bsoda\b|\bmesa\s*:|cafe|cafeteria|pizza|burger|hamburguesa|pollo|comida|food|grill|kfc|mcdonald|subway|starbucks|\bbar\b|taqueria|pupuseria|marisqueria|buffet|propina|mesero|platillo|bebida/;
+  /restaurante?|\bsoda\b|\bmesa\s*:|cafe|cafeteria|pizza|burger|hamburguesa|pollo|comida|food|grill|kfc|mcdonald|subway|starbucks|\bbar\b|taqueria|pupuseria|marisqueria|buffet|propina|mesero|platillo|bebida|sandwich|latte|capuc+ino|espresso|empanada|\bcasado\b|horchata|refresco|batido|pupusa/;
+
+const SUPER =
+  /supermercado|\bsuper\s|walmart|wal-mart|mas x menos|\bmxm\b|automercado|\bpali\b|market|pulperia|minisuper|\bpricesmart\b/;
+
+const NOT_FOOD = /hotel|hostal|airbnb|booking|gasolin|farmac|aerolinea|airlines/;
 
 /** Clasificación local a partir del texto normalizado (minúsculas, sin tildes). */
 export function classifyText(low: string, time: string | null, timeSure: boolean): Classification {
@@ -37,14 +42,15 @@ export function classifyText(low: string, time: string | null, timeSure: boolean
   if (has(/desayuno|breakfast|brunch/)) return { ...none, cat: 'desayuno' };
   if (has(/almuerzo|lunch|\bcomida del dia|menu del dia/)) return { ...none, cat: 'almuerzo' };
   if (has(/\bcena\b|dinner|supper/)) return { ...none, cat: 'cena' };
-  if (has(FOOD) && !has(/hotel|hostal|airbnb|booking|gasolin|farmacia|aerolinea|airlines/)) {
+  // Un supermercado vende pollo y bebidas: se reconoce antes que la comida.
+  if (has(SUPER) && !has(/restaurante?|\bsoda\b|propina|\bmesa\s*:/))
+    return { ...none, cat: 'super' };
+  if (has(FOOD) && !has(NOT_FOOD)) {
     const m = timeSure ? mealOfTime(time) : '';
     return m ? { cat: m, hint: '', byTime: true } : { ...none, hint: 'comida' };
   }
   for (const [re, k] of RULES) if (has(re)) return { ...none, cat: k };
   // Corrige el legacy: un supermercado que vende agua es «Supermercado», no «Hidratación».
-  if (has(/supermercado|super\s|walmart|mas x menos|automercado|pali\b|market|pulperia|minisuper/))
-    return { ...none, cat: 'super' };
   if (has(/agua|gatorade|powerade|electrolit|isotonic|hidrat/))
     return { ...none, cat: 'hidratacion' };
   return none;

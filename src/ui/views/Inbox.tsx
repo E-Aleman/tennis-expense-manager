@@ -32,7 +32,7 @@ export function InboxView({
   );
   const [sel, setSel] = useState<string | null>(null);
   const current = pending.find((e) => e.id === sel) ?? pending[0];
-  const ready = pending.filter((e) => blockers(e, all).length === 0);
+  const ready = pending.filter((e) => blockers(e, all, tour).length === 0);
 
   const newManual = async () => {
     try {
@@ -97,7 +97,7 @@ export function InboxView({
           <nav className={s.card} aria-label="Facturas por revisar" style={{ padding: 8 }}>
             <ul className={s.list}>
               {pending.map((e) => {
-                const b = blockers(e, all);
+                const b = blockers(e, all, tour);
                 return (
                   <li key={e.id}>
                     <button

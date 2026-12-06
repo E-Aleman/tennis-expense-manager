@@ -1,4 +1,4 @@
-import { isoDate, norm } from '../domain/text.ts';
+import { inRange, isoDate, norm } from '../domain/text.ts';
 
 export const MONTHS: Readonly<Record<string, number>> = {
   ene: 1,
@@ -61,7 +61,11 @@ export interface DateOptions {
   usFormat: boolean;
   /** Año actual (inyectable para pruebas). */
   year: number;
+  /** Fechas de la gira (ISO): resuelven dd/mm frente a mm/dd y ordenan primero lo que cae dentro. */
+  range?: { start: string; end: string } | null;
 }
+
+export { inRange };
 
 const daysIn = (y: number, m: number) => new Date(Date.UTC(y, m, 0)).getUTCDate();
 
@@ -87,8 +91,15 @@ export function findDates(lines: readonly string[], opt: DateOptions): DateCandi
       let mo: number;
       if (a > 12) [d, mo] = [a, b];
       else if (b > 12) [mo, d] = [a, b];
-      else if (opt.usFormat) [mo, d] = [a, b];
-      else [d, mo] = [a, b];
+      else {
+        // Ambigua (ambos ≤ 12): manda la gira si solo una lectura cae dentro de ella.
+        const dm = valid(y, b, a) && inRange(isoDate(y, b, a), opt.range);
+        const md = valid(y, a, b) && inRange(isoDate(y, a, b), opt.range);
+        if (md && !dm) [mo, d] = [a, b];
+        else if (dm && !md) [d, mo] = [a, b];
+        else if (opt.usFormat) [mo, d] = [a, b];
+        else [d, mo] = [a, b];
+      }
       push(pri, i, y, mo, d);
     }
     const ln = norm(l);
@@ -103,7 +114,10 @@ export function findDates(lines: readonly string[], opt: DateOptions): DateCandi
       if (mo) push(pri, i, y4(Number(m[3])), mo, Number(m[2]));
     }
   });
-  return out.sort((a, b) => a.pri - b.pri || Number(a.old) - Number(b.old) || a.line - b.line);
+  const inR = (c: DateCandidate) => (inRange(c.date, opt.range) ? 0 : 1);
+  return out.sort(
+    (a, b) => inR(a) - inR(b) || a.pri - b.pri || Number(a.old) - Number(b.old) || a.line - b.line,
+  );
 }
 
 export interface TimeRead {
@@ -131,8 +145,15 @@ export function findTime(lines: readonly string[]): TimeRead | null {
         lead: /^0\d/.test(m[1] ?? ''),
       });
     }
+    // «19/11/2026 - 12 14»: el OCR a veces pierde los dos puntos de la hora que sigue a la fecha.
+    const sp = /\d[/.-]\d{2,4}\.?\s*-\s*([01]?\d|2[0-3])\s([0-5]\d)\b(?![\d.,:])/.exec(l);
+    if (sp) {
+      const H = Number(sp[1]);
+      c.push({ H, M: sp[2] ?? '00', sure: H >= 13 || H === 0, lead: /^0\d/.test(sp[1] ?? '') });
+    }
   }
   const x = c.find((t) => t.sure) ?? c[0];
   if (!x) return null;
-  return { time: `${String(x.H).padStart(2, '0')}:${x.M}`, sure: x.sure || x.lead };
+  // 12:xx sin AM/PM es casi siempre mediodía (la medianoche se imprime 00:xx o 12:xx a. m.).
+  return { time: `${String(x.H).padStart(2, '0')}:${x.M}`, sure: x.sure || x.lead || x.H === 12 };
 }

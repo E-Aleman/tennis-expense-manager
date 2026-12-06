@@ -68,7 +68,11 @@ export interface AiFields {
   summary: string;
 }
 
-export function aiPrompt(country: string | null): string {
+export function aiPrompt(
+  country: string | null,
+  start?: string | null,
+  end?: string | null,
+): string {
   return [
     'Lee esta factura de viáticos de un entrenador de tenis en gira y extrae sus datos.',
     '- Moneda: deduce el código ISO 4217 por símbolos, textos y el país (₡ = CRC; Q = GTQ; L/Lps = HNL; C$ = NIO; B/. = USD en Panamá; S/ = PEN; $ en México = MXN, en Colombia = COP, en Chile = CLP, en Argentina = ARS; $ en EE. UU., Ecuador, El Salvador o Puerto Rico = USD).',
@@ -79,6 +83,9 @@ export function aiPrompt(country: string | null): string {
     '- category: en restaurantes elige desayuno, almuerzo o cena según el ticket o la hora (antes de 11:00 desayuno, 11:00–15:59 almuerzo, desde 16:00 cena); «comida» solo si no hay forma de saberlo.',
     '- Deja vacío (o 0) lo que no se vea. No inventes datos.',
     country ? `Contexto: la gira está normalmente en ${country}.` : '',
+    start && end
+      ? `La gira va del ${start} al ${end}: si una fecha es ambigua (día/mes o mes/día), elige la que cae en ese rango; si la fecha impresa cae fuera, devuélvela tal cual.`
+      : '',
   ]
     .filter(Boolean)
     .join('\n');
@@ -205,7 +212,12 @@ async function toBase64(blob: Blob): Promise<string> {
 export async function readWithClaude(
   key: string,
   file: { type: string; data: ArrayBuffer },
-  ctx: { country?: string | null; team?: TeamChoice },
+  ctx: {
+    country?: string | null;
+    team?: TeamChoice;
+    tourStart?: string | null;
+    tourEnd?: string | null;
+  },
 ): Promise<ParsedReceipt> {
   if (!AI_TYPES.test(file.type)) throw new AiError('formato no compatible con la IA');
   const { Anthropic: A, c } = await client(key);
@@ -234,7 +246,7 @@ export async function readWithClaude(
                   source: { type: 'base64', media_type: 'application/pdf', data },
                 }
               : { type: 'image', source: { type: 'base64', media_type: media, data } },
-            { type: 'text', text: aiPrompt(ctx.country ?? null) },
+            { type: 'text', text: aiPrompt(ctx.country ?? null, ctx.tourStart, ctx.tourEnd) },
           ],
         },
       ],

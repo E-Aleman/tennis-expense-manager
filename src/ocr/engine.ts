@@ -23,12 +23,12 @@ function prepWorker(): Worker {
 }
 
 /** Escala y limpia la foto en un worker. Si el navegador no puede (p. ej. HEIC), devuelve el original. */
-export async function preprocess(blob: Blob, mode: PrepMode): Promise<Blob> {
+export async function preprocess(blob: Blob, mode: PrepMode, crop = true): Promise<Blob> {
   if (typeof OffscreenCanvas === 'undefined') return blob;
   const id = ++seq;
   const res = await new Promise<PrepResponse>((resolve) => {
     pending.set(id, resolve);
-    prepWorker().postMessage({ id, blob, mode } satisfies PrepRequest);
+    prepWorker().postMessage({ id, blob, mode, crop } satisfies PrepRequest);
   });
   return res.ok ? res.blob : blob;
 }
@@ -80,8 +80,9 @@ export async function ocrImage(
   blob: Blob,
   mode: PrepMode,
   progress?: (p: number) => void,
+  crop = true,
 ): Promise<string> {
-  return recognize(await preprocess(blob, mode), progress);
+  return recognize(await preprocess(blob, mode, crop), progress);
 }
 
 export async function terminateOcr(): Promise<void> {

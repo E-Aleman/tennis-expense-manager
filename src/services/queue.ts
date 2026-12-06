@@ -102,7 +102,12 @@ async function processJob({ item, file, tour }: Job): Promise<void> {
   try {
     const stored = await prepareFile(file);
     update(item.key, { message: 'Leyendo…' });
-    const ctx = { country: tour.defaultCountry || null, team: tour.team };
+    const ctx = {
+      country: tour.defaultCountry || null,
+      team: tour.team,
+      tourStart: tour.startDate || null,
+      tourEnd: tour.endDate || null,
+    };
     let read: ReceiptRead | null = null;
     let aiNote = '';
     const ai = await getAiSettings();

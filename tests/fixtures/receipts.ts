@@ -8,6 +8,8 @@ export interface ReceiptFixture {
   name: string;
   /** País predeterminado de la gira (contexto). */
   country: string | null;
+  /** Fechas de la gira (contexto), si se conocen. */
+  tour?: { start: string; end: string };
   text: string;
   expect: {
     total: number | null;
@@ -258,6 +260,168 @@ VISA`,
       currency: 'USD',
       date: '2026-11-15',
       candidate: 23.5,
+    },
+  },
+  // ---- Formatos vistos en facturas reales de gira (todo inventado: comercios, montos, números) ----
+  {
+    name: 'aeropuerto: «GRAN TOTAL ₡» con «TOTAL EN $» de referencia y hora sin dos puntos',
+    country: 'CRI',
+    tour: { start: '2026-11-18', end: '2026-11-23' },
+    text: `CAFETERIA PISTA SUR S.A.
+Cedula Juridica: 3-101-999999
+Hora de Impresion: 19/11/2026 - 12 14
+Medio de pago Tarjeta
+1.00 Emparedado de pavo 3,100.00 3,100.00
+SUB-TOTAL: 2,743.36
+DESCUENTO: 0.00
+IVA: 356.64
+TOTAL E: 3,100
+GRAN TOTAL E: 3,100
+TOTAL EN $: 6.74
+CANCELO CON:
+(Tarjeta) E 3,100.00`,
+    expect: {
+      total: 3100,
+      totalConf: 'high',
+      currency: 'CRC',
+      date: '2026-11-19',
+      dateConf: 'high',
+      time: '12:14',
+      cat: 'almuerzo',
+    },
+  },
+  {
+    name: 'voucher BAC: «VENTA C4,200.00», «VISA C50000» no es un monto, fecha «NOV 21, 26»',
+    country: 'CRI',
+    tour: { start: '2026-11-18', end: '2026-11-23' },
+    text: `BAC
+CLUB DE RAQUETA DEL ESTE
+SAN JOSE - SAN JOSE
+CCREINGO999
+VISA C50000 ************1234
+NOV 21, 26 - 09:41
+VENTA C4,200.00
+** DUPLICADO **
+-- COPIA DE CLIENTE --`,
+    expect: {
+      total: 4200,
+      totalConf: 'low',
+      currency: 'CRC',
+      date: '2026-11-21',
+      dateConf: 'high',
+      time: '09:41',
+    },
+  },
+  {
+    name: 'voucher BAC con «TOTAL CRC12,345.00» (código pegado al monto)',
+    country: 'CRI',
+    text: `BAC
+SODA EL PORTON
+COMPRA
+VISA ************9999
+AUTO: 123456 FACT: 000777
+FECHA:NOV 22, 26 - 14:49
+TOTAL CRC12,345.00
+VALIDO SIN FIRMA`,
+    expect: { total: 12345, totalConf: 'low', currency: 'CRC', date: '2026-11-22', time: '14:49' },
+  },
+  {
+    name: 'supermercado: subtotal = total (IVA incluido), «TR#» no es la lira turca',
+    country: 'CRI',
+    text: `MXM CENTRO
+CORPORACION SUPERMERCADOS DEL VALLE S.R.L.
+TDA#1111 OP#00000012 TE# 003 TR# 00099
+GALLETAS 12345678901 1,200 G
+REFRESCO 12345678902 900 G
+Subtotal ¢ 2,100
+Total ¢ 2,100
+TARJETAS ON ¢ 2,100
+IVA% PRECIO IVA TOTAL
+G13% 1,858 242 2,100
+https://www.ejemplo.net *Moneda CRC*
+20/11/26 17:27:48 1111 03 0001 0012
+# CUOTAS: 1
+TOTAL: ¢ 2,100`,
+    expect: {
+      total: 2100,
+      totalConf: 'high',
+      currency: 'CRC',
+      date: '2026-11-20',
+      time: '17:27',
+      cat: 'super',
+    },
+  },
+  {
+    name: 'El Salvador: propina, «TOTAL A PAGAR $» y país por el NRC',
+    country: 'CRI',
+    text: `DOCUMENTO TRIBUTARIO ELECTRONICO
+RESTAURANTE LA TERMINAL
+NIT: 00000000000000
+NRC: 1234567
+1 CAPUCCINO GRANDE 4.00 4.00
+SUBTOTAL $: 4.00
+TOTAL $: 4.00
+PROPINA $ : 0.40
+TOTAL A PAGAR $: 4.40
+TOTAL RECIBIDO $: 4.40
+CAMBIO $: 0.00
+TODOS LOS MONTOS EN USD $
+EMISION:19/11/2026 07:15:20 AM
+DTE-01-S001P001-000000000012345`,
+    expect: {
+      total: 4.4,
+      totalConf: 'high',
+      currency: 'USD',
+      date: '2026-11-19',
+      time: '07:15',
+      timeConf: 'high',
+      country: 'SLV',
+      cat: 'desayuno',
+    },
+  },
+  {
+    name: 'farmacia: «MONTO» sin símbolo y hora «p. m.»',
+    country: 'CRI',
+    text: `FARMACIA SALUD TOTAL S.A.
+Cedula: 3-101-888888
+***Venta***
+Fecha: 21/11/2026 01:43:15 p. m.
+Factura: 12345
+TARJETA: 400000XXXXXX0000
+MONTO: 2,500.00
+ISV: 0.00`,
+    expect: {
+      total: 2500,
+      totalConf: 'low',
+      currency: 'CRC',
+      date: '2026-11-21',
+      time: '13:43',
+      timeConf: 'high',
+      cat: 'farmacia',
+    },
+  },
+  {
+    name: 'fecha mm/dd resuelta por la gira y resolución de 2024 ignorada',
+    country: 'CRI',
+    tour: { start: '2026-11-05', end: '2026-11-15' },
+    text: `Soda Las Palmas
+TIQUET T001/123456 Mesa: 1
+11/10/2026 1:08:57 Sala:A
+2 CASADO CON POLLO 9,000.00
+1 NARANJADA 1,500.00
+SUBTOTAL C: 9,292.04
+13% 1,207.96
+TOTAL COLONES: 10,500
+Total Dolares: 23.33
+TASA DE CAMBIO 450.00
+Tarjeta 10500.00 0.00
+Autorizada mediante resolucion MH-DGT-RES-0027-2024 del 2024-11-19`,
+    expect: {
+      total: 10500,
+      totalConf: 'high',
+      currency: 'CRC',
+      date: '2026-11-10',
+      printedRate: 450,
     },
   },
 ];

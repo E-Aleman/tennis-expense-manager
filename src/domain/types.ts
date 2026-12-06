@@ -33,6 +33,9 @@ export interface Tour {
   defaultCountry: string;
   /** Equipo predeterminado para las comidas; vacío = «varios», se pregunta en cada comida. */
   team: TeamDefault;
+  /** Primer y último día de la gira (AAAA-MM-DD); opcionales (las giras antiguas no los tienen). */
+  startDate?: string;
+  endDate?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -70,6 +73,8 @@ export interface Invoice {
   totalCandidates: number[];
   /** El usuario confirmó el total (aunque parezca alto o dudoso). */
   totalConfirmed: boolean;
+  /** El usuario confirmó que la fecha es correcta aunque caiga fuera de la gira. */
+  dateConfirmed?: boolean;
   /** Tipo de cambio impreso en el comprobante (moneda local por 1 USD), 0 si no hay. */
   printedRate: number;
 

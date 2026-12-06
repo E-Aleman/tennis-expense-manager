@@ -1,5 +1,5 @@
 import type { Confidence } from '../domain/types.ts';
-import type { ParsedReceipt } from './receipt.ts';
+import { BIG, type ParsedReceipt } from './receipt.ts';
 
 const RANK: Record<Confidence, number> = { high: 2, low: 1, none: 0 };
 
@@ -10,6 +10,8 @@ const RANK: Record<Confidence, number> = { high: 2, low: 1, none: 0 };
 export function mergeReads(a: ParsedReceipt, b: ParsedReceipt): ParsedReceipt {
   const r: ParsedReceipt = { ...a, conf: { ...a.conf } };
 
+  // Dos lecturas «seguras» con horas distintas: el OCR confundió algún dígito; no se elige ninguna.
+  const clash = !!(a.time && b.time && a.timeSure && b.timeSure && a.time !== b.time);
   if (b.time && b.timeSure && !a.timeSure) {
     r.time = b.time;
     r.timeSure = true;
@@ -20,6 +22,10 @@ export function mergeReads(a: ParsedReceipt, b: ParsedReceipt): ParsedReceipt {
       r.concept = b.concept;
     }
   }
+  // Una fecha más segura en la otra lectura (p. ej. dentro de la gira) reemplaza a la dudosa.
+  const rk = (c: Confidence | undefined) => RANK[c ?? 'none'];
+  if (b.date && rk(b.conf.date) > rk(a.conf.date)) r.date = b.date;
+  if (b.currency && rk(b.conf.currency) > rk(a.conf.currency)) r.currency = b.currency;
   r.date ??= b.date;
   r.time ??= b.time;
   r.currency ??= b.currency;
@@ -41,6 +47,16 @@ export function mergeReads(a: ParsedReceipt, b: ParsedReceipt): ParsedReceipt {
   if (!r.printedRate) r.printedRate = b.printedRate;
   for (const [k, v] of Object.entries(b.conf) as [keyof typeof b.conf, Confidence][])
     if (RANK[v] > RANK[r.conf[k] ?? 'none']) r.conf[k] = v;
+  if (clash) {
+    r.timeSure = false;
+    r.conf.time = 'low';
+    if (r.byTime) {
+      r.cat = '';
+      r.concept = '';
+      r.byTime = false;
+      r.hint = 'comida';
+    }
+  }
   if (r.cat) r.hint = '';
 
   // Totales: un monto que aparece en ambas lecturas gana 2 puntos extra.
@@ -59,6 +75,16 @@ export function mergeReads(a: ParsedReceipt, b: ParsedReceipt): ParsedReceipt {
         sc.delete(k);
         sc.set(v, tot);
       } else sc.set(k, tot);
+    }
+  // Monedas de montos grandes: «2,70» en una lectura y «2,700» en la otra son el mismo monto.
+  if (r.currency && BIG.includes(r.currency))
+    for (const [k, s] of [...sc]) {
+      if (k >= 1000 || !sc.has(k)) continue;
+      const m = [...sc.keys()].find((z) => z !== k && near(z, k * 1000));
+      if (m != null) {
+        sc.set(m, (sc.get(m) ?? 0) + Math.max(0, s));
+        sc.delete(k);
+      }
     }
   const ranked = [...sc.entries()].sort((x, y) => y[1] - x[1] || y[0] - x[0]);
   r.scores = ranked;

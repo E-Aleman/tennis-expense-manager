@@ -48,6 +48,10 @@ export function UploadView({ tour }: { tour: Tour }) {
         <p className={s.muted}>
           JPG, PNG, HEIC o PDF. Puedes elegir varias a la vez. El original se guarda sin cambios.
         </p>
+        <p className={s.muted} style={{ fontSize: 13 }}>
+          Consejo: una factura por foto, de frente, sobre un fondo liso (mejor oscuro) y sin
+          cuadrículas detrás; el lector acierta mucho más.
+        </p>
         <div className={s.row} style={{ justifyContent: 'center', marginTop: 10 }}>
           <button type="button" className={s.accent} onClick={() => pick.current?.click()}>
             Elegir archivos

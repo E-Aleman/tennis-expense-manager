@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { fmtAmount } from '../../domain/money.ts';
+import { outsideTour, tourRangeText } from '../../domain/rules.ts';
 import { fmtDate } from '../../domain/text.ts';
 import type { Fund, Invoice, Tour } from '../../domain/types.ts';
 import { buildItfOutput } from '../../excel/itf-package.ts';
@@ -30,6 +31,14 @@ export function ExportView({
     [invoices, funds, from, to, multi],
   );
   const ok = canExport(P);
+  const outside = invoices.filter(
+    (e) =>
+      e.tourId === tour.id &&
+      e.state === 'validated' &&
+      (!from || (e.issueDate ?? '') >= from) &&
+      (!to || (e.issueDate ?? '') <= to) &&
+      outsideTour(e, tour),
+  );
   const T = P.totals;
   const msg = balanceMessage(T.final);
   const last = P.forms.at(-1);
@@ -216,6 +225,13 @@ export function ExportView({
             {P.missingFiles.length} gasto(s) sin comprobante adjunto (
             {P.missingFiles.map((e) => e.receipt).join(', ')}): van en el Excel, pero no habrá
             archivo en el paquete.
+          </div>
+        )}
+        {outside.length > 0 && (
+          <div className={s.warn} data-testid="x-outside">
+            {outside.length} gasto(s) con fecha fuera de la gira ({tourRangeText(tour)}),
+            confirmados por ti:{' '}
+            {outside.map((e) => `${e.docId} (${fmtDate(e.issueDate)})`).join(', ')}.
           </div>
         )}
         {P.duplicateReceipts.length > 0 && (

@@ -7,7 +7,12 @@ const now = new Date('2026-12-04T12:00:00');
 describe('parseReceipt con facturas sintéticas', () => {
   for (const f of RECEIPTS) {
     it(f.name, () => {
-      const r = parseReceipt(f.text, { country: f.country, now });
+      const r = parseReceipt(f.text, {
+        country: f.country,
+        now,
+        tourStart: f.tour?.start ?? null,
+        tourEnd: f.tour?.end ?? null,
+      });
       const x = f.expect;
       expect(r.total).toBe(x.total);
       expect(r.conf.amount).toBe(x.totalConf);

@@ -13,7 +13,7 @@ import {
 import { COUNTRIES, CURRENCIES } from '../../domain/geo.ts';
 import { fmtAmount, fmtRate, isNum, parseNum } from '../../domain/money.ts';
 import { rateOptions, USD_RATE } from '../../liquidation/rates.ts';
-import { useRates } from '../hooks.ts';
+import { useRates, useTours } from '../hooks.ts';
 import { RateInput } from './RateInput.tsx';
 import {
   alertsOf,
@@ -22,7 +22,9 @@ import {
   askOf,
   blockers,
   docName,
+  outsideTour,
   statusOf,
+  tourRangeText,
 } from '../../domain/rules.ts';
 import { fmtDate } from '../../domain/text.ts';
 import type { ConfField, Invoice } from '../../domain/types.ts';
@@ -67,6 +69,7 @@ export const editorKey = (e: Invoice): string => `${e.id}:${e.updatedAt}`;
 export function InvoiceEditor({ invoice, all, onDone }: Props) {
   const toast = useToast();
   const rates = useRates() ?? [];
+  const tour = useTours()?.find((t) => t.id === invoice.tourId);
   const [e, setE] = useState<Invoice>(invoice);
   const [nums, setNums] = useState(() => ({
     subtotal: numText(invoice.subtotal),
@@ -87,6 +90,8 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
       const n = { ...x, ...p };
       if (conf) n.conf = { ...x.conf, [conf]: 'high' };
       // Un tipo de cambio de otra moneda nunca se conserva: al cambiar la moneda se vuelve a elegir.
+      // Otra fecha: la confirmación de «fuera de la gira» ya no vale.
+      if ('issueDate' in p && p.issueDate !== x.issueDate) n.dateConfirmed = false;
       if ('currency' in p && p.currency !== x.currency)
         n.rate = p.currency === 'USD' ? USD_RATE : null;
       if (!n.detailManual && ('merchant' in p || 'invoiceNo' in p || 'issueTime' in p))
@@ -113,8 +118,9 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
   };
 
   const others = useMemo(() => all.filter((x) => x.id !== e.id).concat(e), [all, e]);
-  const blocks = blockers(e, others);
-  const alerts = alertsOf(e);
+  const blocks = blockers(e, others, tour);
+  const alerts = alertsOf(e, new Date(), tour);
+  const outside = outsideTour(e, tour);
   const issue = amountIssue(e);
   const ask = askOf(e);
   const dup = e.dupOf ? all.find((x) => x.id === e.dupOf) : undefined;
@@ -476,6 +482,17 @@ export function InvoiceEditor({ invoice, all, onDone }: Props) {
             <b>Revisa: </b>
             {alerts.join('; ')}.
           </div>
+        )}
+        {outside && (
+          <label className={s.check} data-testid="date-outside">
+            <input
+              type="checkbox"
+              checked={!!e.dateConfirmed}
+              onChange={(x) => set({ dateConfirmed: x.target.checked })}
+            />
+            La fecha es correcta: este gasto es de la gira aunque sea del {fmtDate(e.issueDate)} (la
+            gira va del {tourRangeText(tour)}).
+          </label>
         )}
         {blocks.length > 0 && (
           <div className={s.note}>Para validar falta: {blocks.join(', ')}.</div>
