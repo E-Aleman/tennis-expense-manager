@@ -76,14 +76,11 @@ test('liquidación ITF: tipos de cambio, fondos y exportación a la plantilla', 
     page.getByRole('button', { name: /Paquete de liquidación/ }).click(),
   ]);
   const names = readZip(new Uint8Array(readFileSync((await zp.path())!))).map((e) => e.name);
-  expect(names).toEqual(
-    expect.arrayContaining([
-      'Comprobantes/1.png',
-      'Comprobantes/2.png',
-      'Detalle_fondos.csv',
-      'LEEME.txt',
-    ]),
-  );
+  expect(names).toEqual(expect.arrayContaining(['Detalle_fondos.csv', 'LEEME.txt']));
+  // Cada comprobante va en la carpeta de su día, con la fecha en el nombre.
+  const recs = names.filter((n) => n.startsWith('Comprobantes/'));
+  expect(recs).toHaveLength(2);
+  for (const n of recs) expect(n).toMatch(/^Comprobantes\/(\d{4}-\d{2}-\d{2})\/\1_[12]\.png$/);
   expect(names.filter((n) => n.endsWith('.xlsx'))).toHaveLength(1);
   await expect(page.getByTestId('x-status')).toContainText('70.63 USD');
 });
