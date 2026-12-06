@@ -266,18 +266,28 @@ describe('paquete de liquidación', () => {
     expect(txt).toContain('Saldo final');
   });
 
-  it('nombres de comprobantes según la columna C, sin choques', () => {
+  it('comprobantes en una carpeta por día, con la fecha y la columna C, sin choques', () => {
+    const d = '2026-11-14';
     const list = [
-      { ...exps[0]!, receipt: '7', fileIds: ['a', 'b'] },
-      { ...exps[1]!, receipt: '7', fileIds: ['c'] },
-      { ...exps[2]!, receipt: 'A/7', fileIds: ['d'] },
+      { ...exps[0]!, date: d, receipt: '7', fileIds: ['a', 'b'] },
+      { ...exps[1]!, date: d, receipt: '7', fileIds: ['c'] },
+      { ...exps[2]!, date: d, receipt: 'A/7', fileIds: ['d'] },
+      { ...exps[2]!, date: '2026-11-15', receipt: '7', fileIds: ['e'] },
+      { ...exps[2]!, date: '', receipt: '9', fileIds: ['f'] },
     ];
     const r = receiptNames(
       list,
       () => 'image/jpeg',
       () => 'jpg',
     );
-    expect(r.map((x) => x.name)).toEqual(['7.jpg', '7_2.jpg', '7_3.jpg', 'A_7.jpg']);
+    expect(r.map((x) => x.name)).toEqual([
+      `${d}/${d}_7.jpg`,
+      `${d}/${d}_7_2.jpg`,
+      `${d}/${d}_7_3.jpg`,
+      `${d}/${d}_A_7.jpg`,
+      '2026-11-15/2026-11-15_7.jpg',
+      'Sin_fecha/9.jpg',
+    ]);
   });
 
   it('CSV de fondos con BOM y totales', () => {
@@ -302,7 +312,12 @@ describe('paquete de liquidación', () => {
       'Liquidacion_Gira_Demo_NOVEMBER-26_F1de2.xlsx',
       'Liquidacion_Gira_Demo_NOVEMBER-26_F2de2.xlsx',
     ]);
-    expect(names.filter((n) => n.startsWith('Comprobantes/'))).toHaveLength(90);
+    const recs = names.filter((n) => n.startsWith('Comprobantes/'));
+    expect(recs).toHaveLength(90);
+    expect(recs.every((n) => /^Comprobantes\/(\d{4}-\d{2}-\d{2})\/\1_\d+\.jpg$/.test(n))).toBe(
+      true,
+    );
+    expect(new Set(recs.map((n) => n.split('/')[1])).size).toBe(28);
     expect(names).toContain('Detalle_fondos.csv');
     expect(names).toContain('LEEME.txt');
     expect(res.balance).toBeCloseTo(P.totals.final, 6);

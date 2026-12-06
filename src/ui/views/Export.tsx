@@ -259,6 +259,10 @@ export function ExportView({
             ⇩ Paquete de liquidación (ZIP)
           </button>
         </div>
+        <p className={s.muted} data-testid="x-folders">
+          En el paquete, los comprobantes van en Comprobantes/ con una carpeta por día; cada archivo
+          lleva la fecha y el número de recibo (p. ej. 2026-11-14/2026-11-14_7.jpg).
+        </p>
         {status && (
           <div className={status.ok ? s.ok : s.err} role="status" data-testid="x-status">
             {status.text}

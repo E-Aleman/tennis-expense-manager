@@ -14,7 +14,15 @@ import { writeZip, type ZipInput } from './zip.ts';
 export const baseName = (t: Pick<Tour, 'name' | 'period'>): string =>
   `Liquidacion_${asciiName(t.name) || 'Gira'}${t.period ? `_${asciiName(t.period)}` : ''}`;
 
-/** Nombres de los comprobantes = número de recibo (columna C); repetidos llevan _2, _3… */
+/** Carpeta de un día (AAAA-MM-DD) o «Sin_fecha» si el gasto no tiene una fecha válida. */
+export const dayFolder = (date: string): string =>
+  /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : 'Sin_fecha';
+
+/**
+ * Ruta de cada comprobante dentro de Comprobantes/: una carpeta por día y el archivo con la
+ * fecha delante del número de recibo (columna C), p. ej. `2026-11-14/2026-11-14_7.jpg`.
+ * Los repetidos llevan _2, _3…
+ */
 export function receiptNames(
   exps: readonly ItfExpense[],
   typeOf: (fileId: string) => string | undefined,
@@ -23,7 +31,8 @@ export function receiptNames(
   const used = new Set<string>();
   const out: { e: ItfExpense; fileId: string; name: string }[] = [];
   for (const e of exps) {
-    const base = safeFileName(e.receipt);
+    const day = dayFolder(e.date);
+    const base = `${day}/${day === 'Sin_fecha' ? '' : `${day}_`}${safeFileName(e.receipt)}`;
     e.fileIds.forEach((fileId, j) => {
       const type = typeOf(fileId);
       if (!type) return;
@@ -126,7 +135,8 @@ export function readme(
     `  Saldo final: ${fmtAmount(T.final)}`,
     `  ${balanceMessage(T.final).text}`,
     '',
-    'Comprobantes (carpeta Comprobantes/, nombrados con el número de recibo de la columna C):',
+    'Comprobantes (carpeta Comprobantes/, una subcarpeta por día; cada archivo lleva la fecha',
+    'y el número de recibo de la columna C):',
     ...receipts.map((x) => `  ${x.e.receipt} -> ${x.name}`),
   ];
   if (P.missingFiles.length)

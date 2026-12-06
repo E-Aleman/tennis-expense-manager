@@ -3,6 +3,15 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.2.0] - 2026-12-06
+
+### Cambiado
+
+- **Comprobantes ordenados por día en el paquete ZIP**: `Comprobantes/` tiene una carpeta por día
+  (`2026-11-14/`) y cada archivo lleva la fecha y el número de recibo de la columna C
+  (`2026-11-14_7.jpg`). Los gastos sin fecha van a `Sin_fecha/`. El LEEME y la pantalla Exportar
+  lo explican.
+
 ## [1.1.0] - 2026-12-06
 
 Lectura afinada con facturas reales de gira (fotos sobre hoja cuadriculada, cuaderno o mesa) y
