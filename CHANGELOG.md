@@ -3,6 +3,43 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.1.0] - 2026-12-06
+
+Lectura afinada con facturas reales de gira (fotos sobre hoja cuadriculada, cuaderno o mesa) y
+fechas de la gira.
+
+### Añadido
+
+- **Fechas de la gira** (inicio y fin, opcionales). Con ellas:
+  - el lector resuelve las fechas ambiguas («11/10/2026»: 11 de octubre o 10 de noviembre) y prefiere
+    la fecha que cae dentro de la gira sobre otras impresas (p. ej. la de una resolución de 2024);
+  - una factura con fecha fuera de la gira muestra un aviso y no se valida hasta que confirmes que la
+    fecha es correcta (un vuelo comprado antes, por ejemplo);
+  - la exportación lista los gastos fuera de la gira que confirmaste;
+  - el período (M4) se completa solo con el mes de inicio.
+- Recorte automático del recibo dentro de la foto y ampliación antes de leerlo.
+- El Salvador reconocido por su factura electrónica (NRC, «DTE-01-…») aunque no diga el país.
+- Consejo en «Cargar» para fotografiar mejor las facturas.
+
+### Corregido
+
+- La cuadrícula de la hoja, las sombras y las marcas de agua de color ya no se leen como texto.
+- Totales: «GRAN TOTAL», «TOTAL COLONES», «MONTO», «VENTA» (vouchers BAC), «TOTAL CRC30,830.00»
+  (código pegado al monto); «TOTAL EN $» de referencia no compite con el total en colones; el total
+  repetido (total, tarjeta, voucher) gana peso; un subtotal igual al total lo confirma; «2,70» y
+  «2,700» de dos lecturas se reconocen como el mismo monto.
+- «TR#» ya no se toma como lira turca (TRY) ni otros códigos que también son palabras.
+- Horas con «p. m.», «12 14» sin dos puntos y 12:xx como mediodía; si dos lecturas dan horas
+  distintas, la hora queda marcada como dudosa en lugar de elegir una.
+- Supermercados antes que comida; «Farmacity» como farmacia; más palabras de comida.
+
+### Notas
+
+- Medido con 7 facturas reales del usuario (que **no** están en el repositorio): de 22/39 a 32/39
+  campos correctos; 6 de 7 totales y 6 de 7 fechas. Las nuevas pruebas usan textos sintéticos con
+  esos formatos (comercios, montos y números inventados).
+- Pendiente: un comprobante pequeño sobre cuadrícula gris aún no se lee (queda vacío, sin inventar).
+
 ## [1.0.1] - 2026-12-05
 
 Revisión completa en el celular (pantallas de 375 y 412 px).

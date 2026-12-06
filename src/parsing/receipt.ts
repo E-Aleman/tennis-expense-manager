@@ -15,7 +15,7 @@ import { parseNum, round2 } from '../domain/money.ts';
 import { norm } from '../domain/text.ts';
 import type { ConfMap, Confidence } from '../domain/types.ts';
 import { classifyText } from './classify.ts';
-import { findDates, findTime } from './dates.ts';
+import { findDates, findTime, inRange } from './dates.ts';
 
 export interface ParseContext {
   /** País predeterminado de la gira (ISO3). */
@@ -23,6 +23,9 @@ export interface ParseContext {
   team?: TeamChoice;
   /** Fecha de referencia (para validar años). */
   now?: Date;
+  /** Fechas de la gira (ISO), si se conocen. */
+  tourStart?: string | null;
+  tourEnd?: string | null;
 }
 
 export interface ParsedReceipt {
@@ -58,7 +61,7 @@ export interface ParsedReceipt {
 }
 
 /** Monedas cuyos montos suelen tener miles sin decimales (48.000 = cuarenta y ocho mil). */
-const BIG = [
+export const BIG = [
   'CRC',
   'COP',
   'CLP',
@@ -79,8 +82,8 @@ const ID_LINE =
 
 const RX = {
   strong:
-    /total\s*a\s*pagar|neto\s*a\s*pagar|importe\s*total|monto\s*total|total\s*general|grand\s*total|amount\s*due|balance\s*due|total\s*due|total\s*factura|total\s*comprobante|total\s*del\s*viaje|total\s*pagado/i,
-  total: /\btotal\b|\btota[il1]\b|\bt[o0]tal\b|\bimporte\b/i,
+    /total\s*a\s*pagar|neto\s*a\s*pagar|importe\s*total|monto\s*total|total\s*general|grand\s*total|gran\s*total|total\s*col[o0]nes|amount\s*due|balance\s*due|total\s*due|total\s*factura|total\s*comprobante|total\s*del\s*viaje|total\s*pagado/i,
+  total: /\btotal[e€¢]?\b|\btota[il1]\b|\bt[o0]tal\b|\bimporte\b|\bmonto\b|^\W*venta\b/i,
   sub: /sub\s*-?\s*t[o0]tal|subtotal/i,
   tax: /\biva\b|i\.v\.a|impuesto|\btax\b|servicio|service|\bisv\b|\bigv\b/i,
   tip: /propina|\btip\b|gratuity/i,
@@ -88,7 +91,7 @@ const RX = {
   change: /\bcambio\b|vuelto|\bchange\b/i,
   rate: /tasa\s*de\s*cambio|tipo\s*de\s*cambio|exchange/i,
   pay: /tarjeta|\bcard\b|\bvisa\b|master|amex|pagado|amount\s*paid|\bpaid\b|cobr|\bcrc\s?\d/i,
-  usd: /d[oó0]lar|\busd\b|\bus\$/i,
+  usd: /d[oó0]lar|\busd\b|\bus\$|total\s*en\s*\$/i,
   notTotal:
     /total\s*(de\s*)?(art|items?|unid|qty|cant|desc|ahorr|saving|puntos)|descuento|discount/i,
   disc: /descuento|discount/i,
@@ -115,6 +118,8 @@ const CURRENCY_WORDS: readonly (readonly [RegExp, string])[] = [
   [/\blibras?\b|pounds? sterling/, 'GBP'],
   [/dolares|dollars?\b/, 'USD'],
 ];
+
+const RISKY_CODES = new Set(['TRY', 'BOB', 'PEN', 'NOK', 'CAD', 'AUD', 'ARS', 'DOP', 'TTD']);
 
 const DOLLAR_LOCAL = [
   'MXN', 'COP', 'CLP', 'ARS', 'UYU', 'DOP', 'CAD', 'AUD', 'NZD', 'JMD', 'TTD', 'BBD', 'BSD', 'XCD',
@@ -201,7 +206,9 @@ function readTotal(lines: readonly string[], ctxCode: string): TotalRead {
   const lastNum = (l: string, i: number): Num | null => {
     let ns = nums(l);
     const next = lines[i + 1];
-    if (!ns.length && next && !/[a-z]{3}/i.test(next)) ns = nums(next);
+    // El monto puede venir en la línea siguiente, pero solo si parece un monto (no un «7» suelto).
+    if (!ns.length && next && !/[a-z]{3}/i.test(next))
+      ns = nums(next).filter((x) => x.dec || /[.,]\d{3}/.test(x.raw) || x.raw.length >= 3);
     const g = lastGroup(ns);
     return g.find((x) => !x.weak) ?? g[0] ?? null;
   };
@@ -298,10 +305,26 @@ function readTotal(lines: readonly string[], ctxCode: string): TotalRead {
   const taxSum = F.taxes.reduce((a, b) => a + b, 0);
   if (F.sub && F.taxes.length) verify(F.sub + taxSum - (F.disc ?? 0), 5);
   if (F.cash && F.change != null && F.cash > F.change) verify(F.cash - F.change, 5);
+  // Impuesto incluido: un subtotal igual al total lo confirma.
+  if (F.sub && !F.taxes.length && F.totals.some((t) => !t.usd && same(t.v, F.sub ?? 0)))
+    add(F.sub, 2);
   const tip = F.tips.find((t) => t > 0) ?? null;
   if (tip)
     for (const t of F.totals.filter((x) => !x.usd))
-      if (F.pays.some((p) => near(p, t.v + tip))) add(t.v + tip, 7);
+      if (F.pays.some((p) => near(p, t.v + tip)) || F.totals.some((x) => near(x.v, t.v + tip)))
+        add(t.v + tip, 7);
+  // El total suele repetirse (total, cobro a tarjeta, comprobante): cada repetición suma.
+  if (C.size > 1) {
+    const seen = new Map<number, number>();
+    for (const l of lines) {
+      if (ID_LINE.test(l) && !RX.total.test(l)) continue;
+      if (RX.usd.test(l) && ctxCode !== 'USD') continue;
+      for (const x of nums(l))
+        if (!x.weak && (x.dec || /[.,]\d{3}/.test(x.raw)))
+          for (const k of C.keys()) if (same(k, x.v)) seen.set(k, (seen.get(k) ?? 0) + 1);
+    }
+    for (const [k, n] of seen) if (n > 1) C.set(k, (C.get(k) ?? 0) + Math.min(3, n - 1));
+  }
   if (!C.size) {
     const all = lines
       .filter(
@@ -315,6 +338,18 @@ function readTotal(lines: readonly string[], ctxCode: string): TotalRead {
     all.forEach((v) => add(v, 1));
     if (all.length) add(Math.max(...all), 1);
   }
+
+  // En monedas de montos grandes, «2,70» suele ser «2,700» con el último cero perdido por el OCR:
+  // si ambas lecturas aparecen, se suman a la grande.
+  if (big)
+    for (const [k, s] of [...C]) {
+      if (k >= 1000 || !C.has(k)) continue;
+      const m = [...C.keys()].find((z) => z !== k && same(z, k * 1000));
+      if (m != null) {
+        C.set(m, (C.get(m) ?? 0) + Math.max(0, s));
+        C.delete(k);
+      }
+    }
 
   const ranked = [...C.entries()].sort((a, b) => b[1] - a[1] || b[0] - a[0]);
   const top = ranked[0];
@@ -345,7 +380,13 @@ function readTotal(lines: readonly string[], ctxCode: string): TotalRead {
 
 function readCurrency(T: string, low: string, ctxCode: string, total: number | null) {
   let code: string | null = null;
-  const codeHits = CODES.filter((c) => new RegExp(`\\b${c}\\b`).test(T));
+  // «CRC30,830.00» lleva el código pegado al monto. Los códigos que también son palabras o
+  // confusiones frecuentes del OCR («TR#» → «TRY») solo cuentan junto a un monto o a «moneda».
+  const codeHits = CODES.filter((c) =>
+    RISKY_CODES.has(c)
+      ? new RegExp(`\\b${c}\\s?\\d|\\d\\s?${c}\\b|moneda\\W{0,3}${c}\\b`, 'i').test(T)
+      : new RegExp(`\\b${c}(?![A-Za-z])`).test(T),
+  );
   if (codeHits.length)
     code = codeHits.includes(ctxCode)
       ? ctxCode
@@ -356,7 +397,7 @@ function readCurrency(T: string, low: string, ctxCode: string, total: number | n
     !code &&
     ctxCode &&
     ctxCode !== 'USD' &&
-    /total\s*d[oó0]lares|tasa\s*de\s*cambio|tipo\s*de\s*cambio|total\s*col/i.test(T)
+    /total\s*d[oó0]lares|tasa\s*de\s*cambio|tipo\s*de\s*cambio|total\s*col|total\s*en\s*\$/i.test(T)
   )
     code = ctxCode;
   if (!code) for (const [re, c] of CURRENCY_WORDS) if (re.test(low)) { code = c; break; } // prettier-ignore
@@ -403,11 +444,19 @@ function readCurrency(T: string, low: string, ctxCode: string, total: number | n
   };
 }
 
+const FISCAL_MARKS: readonly (readonly [RegExp, string])[] = [
+  // El Salvador: DTE con NRC y número de control «DTE-01-…».
+  [/\bNRC\s*:|\bDTE-\d{2}-[A-Z0-9]{4}/i, 'SLV'],
+];
+
 function detectCountry(lines: readonly string[]): string | null {
   for (const l of lines.slice(0, 12)) {
     const ln = ` ${norm(l).replace(/[^a-z ]/g, ' ')} `;
     for (const [n, iso3] of COUNTRY_NAMES) if (ln.includes(` ${n} `)) return iso3;
   }
+  // Señas de la factura electrónica de cada país cuando no se imprime el nombre del país.
+  const T = lines.join('\n');
+  for (const [re, iso3] of FISCAL_MARKS) if (re.test(T)) return iso3;
   return null;
 }
 
@@ -488,7 +537,14 @@ export function parseReceipt(text: string, ctx: ParseContext = {}): ParsedReceip
   const now = ctx.now ?? new Date();
   const lines = String(text || '')
     .split(/\r?\n/)
-    .map((l) => l.replace(/\s+/g, ' ').trim())
+    .map((l) =>
+      l
+        .replace(/\s+/g, ' ')
+        // Restos del borde de la foto (líneas de cuadrícula, sombras) que el OCR lee como «|», «—», «_»
+        .replace(/^[\s|[\]{}—–_~!'"“”‘’`*+=<>-]+/, '')
+        .replace(/[\s|[\]{}—–_~!'"“”‘’`+=<>-]+$/, '')
+        .trim(),
+    )
     .filter(Boolean);
   const T = lines.join('\n');
   const low = norm(T);
@@ -496,7 +552,8 @@ export function parseReceipt(text: string, ctx: ParseContext = {}): ParsedReceip
 
   // Fecha
   const usFormat = (ctx.country ?? '') === 'USA' || /\b[A-Z]{2}\s+\d{5}\b/.test(T);
-  const dates = findDates(lines, { usFormat, year: now.getFullYear() });
+  const range = ctx.tourStart && ctx.tourEnd ? { start: ctx.tourStart, end: ctx.tourEnd } : null;
+  const dates = findDates(lines, { usFormat, year: now.getFullYear(), range });
   const d0 = dates[0];
 
   // Total
@@ -528,7 +585,7 @@ export function parseReceipt(text: string, ctx: ParseContext = {}): ParsedReceip
   const merchant = readMerchant(lines);
   const invoice = readInvoiceNo(T);
   const conf: ConfMap = {
-    date: d0 ? (d0.pri === 0 && !d0.old ? 'high' : 'low') : 'none',
+    date: d0 ? ((d0.pri === 0 && !d0.old) || inRange(d0.date, range) ? 'high' : 'low') : 'none',
     time: tm ? (tm.sure ? 'high' : 'low') : 'none',
     amount: tot.total != null ? tot.conf : 'none',
     currency: cur.conf,

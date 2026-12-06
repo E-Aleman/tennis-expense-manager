@@ -3,7 +3,8 @@ import { TEAMS } from '../../domain/categories.ts';
 import { COUNTRIES } from '../../domain/geo.ts';
 import type { TeamDefault, Tour } from '../../domain/types.ts';
 import { storageErrorText } from '../../storage/db.ts';
-import { deleteTour, newTour, saveTour } from '../../storage/repo.ts';
+import { tourRangeText } from '../../domain/rules.ts';
+import { defaultPeriod, deleteTour, newTour, saveTour } from '../../storage/repo.ts';
 import { setCurrentTour, useInvoices } from '../hooks.ts';
 import { Modal } from '../Modal.tsx';
 import { useToast } from '../toast.tsx';
@@ -18,9 +19,26 @@ export function TourForm({ tour, onClose }: { tour: Tour | null; onClose: () => 
   const invoices = useInvoices(tour?.id ?? null);
   const set = (p: Partial<Tour>) => setT((x) => ({ ...x, ...p }));
 
+  /** Al poner la fecha de inicio, el período (M4) se ajusta solo si no se había cambiado a mano. */
+  const setStart = (start: string) => {
+    const auto = defaultPeriod(t.startDate ? new Date(`${t.startDate}T12:00:00`) : new Date());
+    const p: Partial<Tour> = { startDate: start };
+    if (start && (!t.period || t.period === auto))
+      p.period = defaultPeriod(new Date(`${start}T12:00:00`));
+    set(p);
+  };
+
   const save = async () => {
     if (!t.name.trim() || !t.coach.trim()) {
       setErr('Indica el nombre de la gira y del entrenador.');
+      return;
+    }
+    if (!t.startDate !== !t.endDate) {
+      setErr('Indica las dos fechas de la gira (inicio y fin), o ninguna.');
+      return;
+    }
+    if (t.startDate && t.endDate && t.endDate < t.startDate) {
+      setErr('El fin de la gira no puede ser anterior al inicio.');
       return;
     }
     setBusy(true);
@@ -93,6 +111,29 @@ export function TourForm({ tour, onClose }: { tour: Tour | null; onClose: () => 
             autoComplete="name"
           />
         </label>
+        <label className={s.field}>
+          <span>Inicio de la gira</span>
+          <input
+            type="date"
+            className={s.input}
+            value={t.startDate ?? ''}
+            onChange={(e) => setStart(e.target.value)}
+          />
+        </label>
+        <label className={s.field}>
+          <span>Fin de la gira</span>
+          <input
+            type="date"
+            className={s.input}
+            value={t.endDate ?? ''}
+            min={t.startDate || undefined}
+            onChange={(e) => set({ endDate: e.target.value })}
+          />
+        </label>
+        <p className={`${s.muted} ${s.full}`} style={{ margin: 0 }}>
+          Con las fechas, el lector resuelve si «11/10» es 11 de octubre o 10 de noviembre, y te
+          avisa si una factura cae fuera de la gira.
+        </p>
         <label className={s.field}>
           <span>Período (M4)</span>
           <input
@@ -175,7 +216,7 @@ export function ToursView({ tours, currentId }: { tours: Tour[]; currentId: stri
               )}
             </div>
             <p className={s.muted}>
-              {t.coach} · {t.period || 'sin período'} ·{' '}
+              {t.coach} · {tourRangeText(t) || t.period || 'sin período'} ·{' '}
               {all?.filter((e) => e.tourId === t.id).length ?? 0} facturas
             </p>
             <div className={s.row}>

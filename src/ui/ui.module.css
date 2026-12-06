@@ -566,3 +566,23 @@
     height: 44px;
   }
 }
+
+/* Casilla de confirmación con texto largo (cómoda al dedo). */
+.check {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 10px 0;
+  padding: 10px 12px;
+  border: 1px solid #f2c94c;
+  border-radius: 12px;
+  background: #fff8e1;
+  cursor: pointer;
+}
+
+.check input {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  flex: none;
+}

@@ -34,6 +34,8 @@ test('expone un manifiesto PWA válido', async ({ page, request }) => {
 });
 
 test('funciona sin conexión después de la primera visita', async ({ page, context }) => {
+  // La primera visita descarga ~11 MB (modelos del lector): con otras pruebas en paralelo tarda más.
+  test.setTimeout(120_000);
   await page.goto('/');
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;

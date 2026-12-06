@@ -118,13 +118,22 @@ export async function scannedPdf(
   return { name, mimeType: 'application/pdf', buffer };
 }
 
-export async function createTour(page: Page, name: string, country = 'CRI'): Promise<void> {
+export async function createTour(
+  page: Page,
+  name: string,
+  country = 'CRI',
+  dates?: { start: string; end: string },
+): Promise<void> {
   await page.goto('/#/giras');
   await page.getByRole('button', { name: /Nueva gira/ }).click();
   const dlg = page.getByRole('dialog');
   await dlg.getByLabel('Nombre de la gira').fill(name);
   await dlg.getByLabel(/Entrenador/).fill('Entrenador Demo');
   await dlg.getByLabel('País predeterminado').selectOption(country);
+  if (dates) {
+    await dlg.getByLabel('Inicio de la gira').fill(dates.start);
+    await dlg.getByLabel('Fin de la gira').fill(dates.end);
+  }
   await dlg.getByRole('button', { name: 'Guardar gira' }).click();
   await page.getByText('Gira creada').waitFor();
 }

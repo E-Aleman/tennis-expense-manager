@@ -1,8 +1,8 @@
 import { buildConcept, buildDetail, isMeal, type CatKey, type TeamChoice } from './categories.ts';
 import { countryName, countryOfCurrency, currencyOfCountry } from './geo.ts';
 import { fmtAmount, isNum } from './money.ts';
-import { asciiName, norm } from './text.ts';
-import type { Invoice } from './types.ts';
+import { asciiName, fmtDate, inRange, norm } from './text.ts';
+import type { Invoice, Tour } from './types.ts';
 
 /** F-00001 */
 export const formatDocId = (n: number): string => `F-${String(n).padStart(5, '0')}`;
@@ -113,9 +113,28 @@ export function applyConcept(e: Invoice, cat: CatKey | '', team?: TeamChoice): I
   return r;
 }
 
+type TourDates = Pick<Tour, 'startDate' | 'endDate'> | null | undefined;
+
+/** Fechas de la gira en texto: «18/11/2026 – 23/11/2026». */
+export const tourRangeText = (t: TourDates): string =>
+  t?.startDate && t.endDate ? `${fmtDate(t.startDate)} – ${fmtDate(t.endDate)}` : '';
+
+/**
+ * La fecha de emisión cae fuera de las fechas de la gira (si la gira las tiene).
+ * Se acepta un día de margen a cada lado por los husos horarios.
+ */
+export function outsideTour(e: Pick<Invoice, 'issueDate'>, t: TourDates): boolean {
+  if (!e.issueDate || !t?.startDate || !t.endDate) return false;
+  return !inRange(e.issueDate, { start: t.startDate, end: t.endDate });
+}
+
 /** Inconsistencias entre los datos (avisos, no bloquean). */
-export function alertsOf(e: Invoice, now = new Date()): string[] {
+export function alertsOf(e: Invoice, now = new Date(), tour?: TourDates): string[] {
   const out: string[] = [];
+  if (outsideTour(e, tour))
+    out.push(
+      `la fecha de emisión (${fmtDate(e.issueDate ?? '')}) está fuera de la gira (${tourRangeText(tour)})`,
+    );
   const n = (v: number | null) => (isNum(v) ? v : 0);
   if (isNum(e.total) && isNum(e.subtotal) && e.subtotal > 0) {
     const calc = e.subtotal + n(e.tax) - n(e.discount) + n(e.tip);
@@ -146,9 +165,11 @@ export function alertsOf(e: Invoice, now = new Date()): string[] {
 }
 
 /** Lo que impide validar una factura. */
-export function blockers(e: Invoice, all: readonly Invoice[]): string[] {
+export function blockers(e: Invoice, all: readonly Invoice[], tour?: TourDates): string[] {
   const out: string[] = [];
   if (!e.issueDate) out.push('fecha de emisión');
+  else if (outsideTour(e, tour) && !e.dateConfirmed)
+    out.push('confirmar la fecha fuera de la gira');
   if (!(isNum(e.total) && e.total > 0)) out.push('total');
   if (!e.currency) out.push('moneda');
   if (!e.country) out.push('país');

@@ -31,6 +31,23 @@ export const isoDate = (y: number, m: number, d: number): string => `${y}-${pad2
 export const todayISO = (now = new Date()): string =>
   isoDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
 
+/**
+ * ¿La fecha ISO (AAAA-MM-DD) cae dentro del rango? Con un día de margen a cada lado
+ * (husos horarios, vuelos nocturnos). Sin rango completo, siempre false.
+ */
+export function inRange(
+  date: string,
+  range: { start: string; end: string } | null | undefined,
+): boolean {
+  if (!range?.start || !range.end) return false;
+  const day = 86_400_000;
+  const t = Date.parse(`${date}T00:00:00Z`);
+  return (
+    t >= Date.parse(`${range.start}T00:00:00Z`) - day &&
+    t <= Date.parse(`${range.end}T00:00:00Z`) + day
+  );
+}
+
 /** dd/mm/aaaa a partir de aaaa-mm-dd. */
 export const fmtDate = (iso: string | null | undefined): string =>
   iso ? iso.split('-').reverse().join('/') : '—';
