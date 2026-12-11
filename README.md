@@ -6,8 +6,8 @@ Kambira es una app para entrenadores de tenis que viajan en giras internacionale
 fotografiar las facturas, leerlas automáticamente, revisarlas y generar la **liquidación de gastos
 de la ITF** («DEV Officers Expense Form») con los saldos cuadrados.
 
-- **Privada:** tus facturas y datos se quedan en tu teléfono o computadora. No hay cuentas, servidor,
-  analítica ni telemetría.
+- **Privada:** tus facturas y datos se quedan en tu teléfono o computadora. No hay cuentas en internet,
+  servidor, analítica ni telemetría. Cada entrenador tiene su perfil con sus propios datos.
 - **Funciona sin internet:** se instala como una app y lee las facturas en el propio dispositivo.
 - **No inventa datos:** lo que no se lee con seguridad queda vacío o marcado para revisión.
 - **Respeta las monedas:** cada gasto se guarda en su moneda original. La conversión a USD solo
@@ -42,6 +42,11 @@ versión nueva disponible»**; toca **Actualizar**.
 
 ## Cómo se usa
 
+Manual completo: **[docs/MANUAL.md](docs/MANUAL.md)**. Video de 1½ minutos: adjunto en la
+[última versión](https://github.com/E-Aleman/tennis-expense-manager/releases/latest).
+
+0. **Perfil:** la primera vez creas tu perfil (nombre del entrenador, país y PIN opcional). Varios
+   entrenadores pueden usar el mismo aparato: cada perfil tiene sus propios datos.
 1. **Giras:** crea la gira con el nombre, el entrenador, el período (`NOVEMBER-26`), el número de
    reclamación, el país predeterminado y el equipo (o «varios» para que te pregunte en cada comida).
 2. **Cargar:** toma fotos o elige varios archivos a la vez (JPG, PNG, HEIC o PDF). Cada documento se
@@ -59,7 +64,7 @@ versión nueva disponible»**; toca **Actualizar**.
 6. **Fondos:** registra el saldo anterior, los anticipos de la ITF, los de otras fuentes y las
    devoluciones. Verás el saldo final y si debes devolver dinero o te deben un reembolso.
 7. **Exportar:** genera el formulario de la ITF sobre la plantilla original, o un **paquete ZIP** con
-   el Excel, los comprobantes nombrados como la columna C, `Detalle_fondos.csv` y un LEEME. Si hay más
+   el Excel, los comprobantes en una carpeta por día (con la fecha y el número de la columna C), `Detalle_fondos.csv` y un LEEME. Si hay más
    de 78 gastos, puedes generar varios formularios encadenados; ningún gasto se omite.
 8. **Respaldo:** descarga un respaldo ZIP con frecuencia y guárdalo fuera del teléfono. Desde aquí
    también puedes restaurar un respaldo o **importar los datos de la versión anterior** (el prototipo

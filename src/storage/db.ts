@@ -30,7 +30,14 @@ export class AppDB extends Dexie {
 
 let instance: AppDB | null = null;
 
-export const getDB = (): AppDB => (instance ??= new AppDB());
+let nameOf: () => string = () => DB_NAME;
+
+/** La app indica de qué perfil es la base de datos (ver profiles.ts). */
+export const setDbNameSource = (f: () => string): void => {
+  nameOf = f;
+};
+
+export const getDB = (): AppDB => (instance ??= new AppDB(nameOf()));
 
 /** Solo para pruebas: usa otra base de datos. */
 export const setDB = (db: AppDB | null): void => {

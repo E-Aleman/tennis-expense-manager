@@ -3,6 +3,20 @@
 Formato basado en [Keep a Changelog](https://keepachangelog.com/es-ES/1.1.0/) y
 [versionado semántico](https://semver.org/lang/es/).
 
+## [1.3.0] - 2026-12-11
+
+### Añadido
+
+- **Perfiles de entrenador.** La primera vez se crea el perfil (nombre, país y PIN opcional). Varios
+  entrenadores pueden usar el mismo aparato: cada perfil tiene su propia base de datos local y no ve
+  los datos de los demás. Las giras nuevas llevan el nombre y el país del perfil. En _Ajustes_ se
+  edita el perfil, se pone o quita el PIN y se borra el perfil con sus datos. Quien ya tenía datos
+  los encuentra en su primer perfil. Sigue sin servidor ni cuentas en internet; el PIN se guarda solo
+  como huella (PBKDF2) y no cifra los datos.
+- **Manual de uso** en `docs/MANUAL.md`.
+- **Video «Cómo usar Kambira»**, grabado automáticamente con recibos inventados
+  (`VIDEO=1 npx playwright test video-guia --project=escritorio`).
+
 ## [1.2.0] - 2026-12-06
 
 ### Cambiado

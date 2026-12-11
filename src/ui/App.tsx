@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { statusOf } from '../domain/rules.ts';
 import { storageErrorText } from '../storage/db.ts';
+import { activeProfile, leaveProfile } from '../storage/profiles.ts';
 import { probeStorage, requestPersistence } from '../storage/repo.ts';
 import styles from './App.module.css';
 import { setCurrentTour, useCurrentTourId, useFunds, useInvoices, useTours } from './hooks.ts';
@@ -36,6 +37,7 @@ export function App() {
   const [storageError, setStorageError] = useState('');
   const [newTour, setNewTour] = useState(false);
   const online = useOnline();
+  const [profile] = useState(activeProfile);
   const tours = useTours();
   const currentId = useCurrentTourId();
   const all = useInvoices();
@@ -118,6 +120,21 @@ export function App() {
               <small>Viáticos de gira</small>
             </span>
           </div>
+          {profile && (
+            <div className={styles.who} data-testid="who">
+              <span aria-hidden="true">👤</span>
+              <b>{profile.name}</b>
+              <button
+                type="button"
+                onClick={() => {
+                  leaveProfile();
+                  location.reload();
+                }}
+              >
+                Cambiar perfil
+              </button>
+            </div>
+          )}
           {tours && tours.length > 0 && (
             <label className={styles.tourSel}>
               <span>Gira activa</span>

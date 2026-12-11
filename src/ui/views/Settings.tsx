@@ -7,11 +7,129 @@ import { resetAiBlock } from '../../services/queue.ts';
 import { readZip } from '../../excel/zip.ts';
 import { storageErrorText } from '../../storage/db.ts';
 import { getOwnTemplate, setOwnTemplate } from '../../storage/liquidation-repo.ts';
+import { COUNTRIES } from '../../domain/geo.ts';
+import {
+  activeProfile,
+  deleteProfile,
+  profileById,
+  setProfilePin,
+  updateProfile,
+  validPin,
+} from '../../storage/profiles.ts';
 import { requestPersistence, storageInfo, type StorageInfo } from '../../storage/repo.ts';
 import { useToast } from '../toast.tsx';
 import s from '../ui.module.css';
 
 const mb = (n: number) => `${(n / 1048576).toFixed(1)} MB`;
+
+/** Perfil del entrenador: nombre, país, PIN y borrado del perfil con todos sus datos. */
+function ProfileCard() {
+  const toast = useToast();
+  const [p, setP] = useState(activeProfile);
+  const [name, setName] = useState(p?.name ?? '');
+  const [country, setCountry] = useState(p?.country ?? '');
+  const [pin, setPin] = useState('');
+  const [err, setErr] = useState('');
+  if (!p) return null;
+  const refresh = () => setP(profileById(p.id));
+
+  const save = () => {
+    try {
+      updateProfile(p.id, { name, country });
+      refresh();
+      setErr('');
+      toast('Perfil guardado');
+    } catch (e) {
+      setErr(e instanceof Error ? e.message : String(e));
+    }
+  };
+  const savePin = async (v: string) => {
+    if (v && !validPin(v)) return setErr('El PIN debe tener de 4 a 8 números.');
+    await setProfilePin(p.id, v);
+    setPin('');
+    setErr('');
+    refresh();
+    toast(v ? 'PIN guardado' : 'PIN quitado');
+  };
+  const remove = async () => {
+    const typed = prompt(
+      `Se borrarán de este aparato TODAS las giras, facturas y archivos de «${p.name}». ` +
+        'No se puede deshacer (exporta un respaldo antes). Escribe el nombre del perfil para confirmar:',
+    );
+    if (typed?.trim().toLowerCase() !== p.name.toLowerCase()) return;
+    await deleteProfile(p.id);
+    location.reload();
+  };
+
+  return (
+    <section className={s.card} data-testid="profile-card">
+      <h2>Tu perfil</h2>
+      <p className={s.muted}>
+        Las giras nuevas llevan este nombre (celda C4) y este país. Otros entrenadores pueden crear
+        su propio perfil en este aparato con «Cambiar perfil»; cada uno ve solo sus datos.
+      </p>
+      <div className={s.grid}>
+        <label className={s.field}>
+          <span>Nombre del entrenador</span>
+          <input className={s.input} value={name} onChange={(e) => setName(e.target.value)} />
+        </label>
+        <label className={s.field}>
+          <span>País predeterminado</span>
+          <select className={s.input} value={country} onChange={(e) => setCountry(e.target.value)}>
+            <option value="">— Ninguno —</option>
+            {COUNTRIES.map((c) => (
+              <option key={c.iso3} value={c.iso3}>
+                {c.es}
+              </option>
+            ))}
+          </select>
+        </label>
+      </div>
+      <div className={s.row}>
+        <button type="button" className={s.primary} onClick={save}>
+          Guardar perfil
+        </button>
+      </div>
+      <h3>PIN</h3>
+      <p className={s.muted}>
+        {p.pin
+          ? 'Tu perfil pide PIN al abrir la app. Evita que otra persona lo abra desde aquí; no cifra los datos.'
+          : 'Sin PIN: cualquiera que use este aparato puede abrir tu perfil.'}
+      </p>
+      <div className={s.row}>
+        <label className={s.field}>
+          <span>{p.pin ? 'PIN nuevo' : 'PIN (4 a 8 números)'}</span>
+          <input
+            className={s.input}
+            value={pin}
+            onChange={(e) => setPin(e.target.value.replace(/\D/g, ''))}
+            inputMode="numeric"
+            type="password"
+            autoComplete="new-password"
+            maxLength={8}
+          />
+        </label>
+        <button type="button" className={s.btn} disabled={!pin} onClick={() => void savePin(pin)}>
+          {p.pin ? 'Cambiar PIN' : 'Poner PIN'}
+        </button>
+        {p.pin && (
+          <button type="button" className={s.btn} onClick={() => void savePin('')}>
+            Quitar PIN
+          </button>
+        )}
+      </div>
+      {err && (
+        <p className={s.err} role="alert">
+          {err}
+        </p>
+      )}
+      <h3>Borrar perfil</h3>
+      <button type="button" className={s.danger} onClick={() => void remove()}>
+        Borrar este perfil y todos sus datos
+      </button>
+    </section>
+  );
+}
 
 /** Lectura opcional con Claude: apagada por defecto, con la clave del propio usuario. */
 function AiCard() {
@@ -179,9 +297,10 @@ export function SettingsView() {
       <div className={s.head}>
         <div>
           <h1>Ajustes</h1>
-          <p>Almacenamiento y privacidad</p>
+          <p>Perfil, almacenamiento y privacidad</p>
         </div>
       </div>
+      <ProfileCard />
       <section className={s.card}>
         <h2>Dónde se guardan tus datos</h2>
         <p>

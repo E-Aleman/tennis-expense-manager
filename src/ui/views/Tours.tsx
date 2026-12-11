@@ -4,6 +4,7 @@ import { COUNTRIES } from '../../domain/geo.ts';
 import type { TeamDefault, Tour } from '../../domain/types.ts';
 import { storageErrorText } from '../../storage/db.ts';
 import { tourRangeText } from '../../domain/rules.ts';
+import { activeProfile } from '../../storage/profiles.ts';
 import { defaultPeriod, deleteTour, newTour, saveTour } from '../../storage/repo.ts';
 import { setCurrentTour, useInvoices } from '../hooks.ts';
 import { Modal } from '../Modal.tsx';
@@ -13,7 +14,12 @@ import s from '../ui.module.css';
 export function TourForm({ tour, onClose }: { tour: Tour | null; onClose: () => void }) {
   const toast = useToast();
   const isNew = !tour;
-  const [t, setT] = useState<Tour>(() => tour ?? newTour());
+  const [t, setT] = useState<Tour>(() => {
+    if (tour) return tour;
+    // Las giras nuevas llevan el nombre y el país del perfil.
+    const p = activeProfile();
+    return newTour(p ? { coach: p.name, defaultCountry: p.country } : {});
+  });
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const invoices = useInvoices(tour?.id ?? null);

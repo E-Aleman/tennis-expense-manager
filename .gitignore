@@ -36,3 +36,6 @@ Thumbs.db
 # Recursos copiados desde node_modules (scripts/copy-vendor.mjs)
 public/vendor/
 .claude/launch.json
+
+# Video de la guía (se adjunta a la versión, no al repositorio)
+video-guia/
